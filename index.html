@@ -880,13 +880,12 @@
                     db.users = snapshot.docs.map(doc => normalizeUserRecord(doc.id, doc.data()));
                     isCloudReady = true;
                     updateCloudBadge('connected', 'Đã kết nối máy chủ Dehood Cloud');
-// Tự động đăng nhập nếu trình duyệt đã lưu phiên trước đó
+// Tự động đăng nhập khi vừa mở lại app
 const savedUsername = localStorage.getItem('dehood_auto_user');
 if (savedUsername && !currentUser) {
     const foundUser = db.users.find(u => u.username === savedUsername);
     if (foundUser) {
-        currentUser = foundUser;
-        // DÁN 3-4 DÒNG MỞ MÀN HÌNH CHÍNH BẠN COPY Ở BƯỚC 1 VÀO ĐÂY
+        enterAppSession(foundUser, true);
     }
 }
                     // Khôi phục phiên đăng nhập nếu người dùng F5 tải lại trang
