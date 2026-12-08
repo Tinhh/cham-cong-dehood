@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Dehood - Chấm Công</title>
+    <title>Dehood - Hệ thống Chấm công & Tính lương</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Icons -->
@@ -14,6 +14,9 @@
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <!-- QRCode.js (Tạo mã QR tại quầy) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Firebase JS v10.12.0 Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
     <script>
         tailwind.config = {
@@ -103,11 +106,17 @@
     <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 border border-slate-100">
             <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/30 mb-4">
-                    <i class="fa-solid fa-clock-rotate-left text-3xl"></i>
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-900 text-white shadow-lg shadow-slate-900/30 mb-4">
+                    <i class="fa-solid fa-store text-3xl text-blue-400"></i>
                 </div>
                 <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Dehood</h1>
-                <p class="text-slate-500 text-sm mt-1">Hệ thống Chấm công & Tính lương Tự động</p>
+                <p class="text-slate-500 text-sm mt-1">Cổng Chấm Công Nội Bộ</p>
+                
+                <!-- Trạng thái kết nối Firebase Cloud -->
+                <div id="cloud-sync-badge" class="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span>Đang kết nối máy chủ đám mây...</span>
+                </div>
             </div>
 
             <form id="login-form" class="space-y-4">
@@ -133,14 +142,11 @@
                     </div>
                 </div>
 
-                <button type="submit" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-blue-600/30 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+                <button type="submit" id="btn-login-submit" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-blue-600/30 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
                     <span>Đăng Nhập Hệ Thống</span>
                     <i class="fa-solid fa-arrow-right"></i>
                 </button>
             </form>
-
-            <!-- Đăng nhập nhanh 1 chạm để kiểm thử -->
-            
         </div>
     </div>
 
@@ -152,12 +158,14 @@
         <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
-                        <i class="fa-solid fa-clock"></i>
+                    <div class="w-9 h-9 rounded-xl bg-slate-900 text-blue-400 flex items-center justify-center shadow-sm">
+                        <i class="fa-solid fa-store"></i>
                     </div>
                     <div>
-                        <span class="font-bold text-slate-900 text-base sm:text-lg tracking-tight block leading-none">WorkPulse VN</span>
-                        <span id="header-store-name" class="text-[11px] text-slate-500 font-medium">Quản lý ca & Lương tự động</span>
+                        <span class="font-bold text-slate-900 text-base sm:text-lg tracking-tight block leading-none">Dehood</span>
+                        <span id="header-store-name" class="text-[11px] text-emerald-600 font-semibold flex items-center gap-1 mt-0.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đồng bộ Cloud trực tiếp
+                        </span>
                     </div>
                 </div>
 
@@ -385,50 +393,50 @@
                     <!-- Thẻ KPI Tổng Quỹ Lương -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                            <div class="text-xs font-semibold text-slate-500 uppercase">Tổng nhân sự tính lương</div>
-                            <div id="rep-total-staff" class="text-2xl font-extrabold text-slate-900 mt-1">0 người</div>
-                        </div>
-                        <div class="p-4 rounded-2xl bg-blue-50 border border-blue-100">
-                            <div class="text-xs font-semibold text-blue-600 uppercase">Tổng giờ làm toàn quán</div>
-                            <div id="rep-total-hours" class="text-2xl font-extrabold text-blue-900 mt-1">0.0 giờ</div>
-                        </div>
-                        <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
-                            <div class="text-xs font-semibold text-indigo-600 uppercase">Tổng phụ cấp sau 18h</div>
-                            <div id="rep-total-evening-bonus" class="text-2xl font-extrabold text-indigo-900 mt-1">0 đ</div>
-                        </div>
-                        <div class="p-4 rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/20">
-                            <div class="text-xs font-semibold text-emerald-100 uppercase">Tổng Quỹ Lương Phải Trả</div>
-                            <div id="rep-total-payroll" class="text-2xl font-extrabold mt-1">0 đ</div>
-                        </div>
+                        <div class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Phân Quyền Chức Năng Chi Tiết</div>
+                        
+                        <label class="flex items-center gap-3 p-2 rounded-xl hover:bg-white cursor-pointer transition">
+                            <input type="checkbox" id="perm-canCheckInOut" class="w-4 h-4 text-blue-600 rounded">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Tự chấm công (Check-in / Check-out)</div>
+                                <div class="text-[11px] text-slate-500">Cho phép nhân viên bấm giờ vào ca, tan ca và xem công cá nhân</div>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center gap-3 p-2 rounded-xl hover:bg-white cursor-pointer transition">
+                            <input type="checkbox" id="perm-canViewDaily" class="w-4 h-4 text-blue-600 rounded">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Xem Bảng Daily hôm nay</div>
+                                <div class="text-[11px] text-slate-500">Theo dõi ai đang làm việc, ai đã xong ca hoặc chưa chấm công</div>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center gap-3 p-2 rounded-xl hover:bg-white cursor-pointer transition">
+                            <input type="checkbox" id="perm-canViewReportExport" class="w-4 h-4 text-blue-600 rounded">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Xem Báo cáo tổng hợp & Xuất Excel</div>
+                                <div class="text-[11px] text-slate-500">Xem quỹ lương toàn bộ nhân viên và tải file Excel (.xlsx)</div>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center gap-3 p-2 rounded-xl hover:bg-white cursor-pointer transition">
+                            <input type="checkbox" id="perm-canManageUsers" class="w-4 h-4 text-blue-600 rounded">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Quản lý nhân sự & Phân quyền</div>
+                                <div class="text-[11px] text-slate-500">Thêm, sửa, xóa tài khoản con và điều chỉnh mức lương</div>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center gap-3 p-2 rounded-xl hover:bg-white cursor-pointer transition">
+                            <input type="checkbox" id="perm-canManageSettings" class="w-4 h-4 text-blue-600 rounded">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Cài đặt cơ chế chấm công (GPS / Wi-Fi / QR)</div>
+                                <div class="text-[11px] text-slate-500">Bật/tắt các lớp xác thực và đổi mã QR tại quầy</div>
+                            </div>
+                        </label>
                     </div>
 
-                    <!-- Bảng thống kê từng nhân viên -->
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-y border-slate-200 text-xs font-bold uppercase text-slate-500">
-                                    <th class="py-3.5 px-4">Nhân viên</th>
-                                    <th class="py-3.5 px-3">Đơn giá (Thường / CN)</th>
-                                    <th class="py-3.5 px-3 text-center">Ca làm / Chuẩn</th>
-                                    <th class="py-3.5 px-3 text-center">Số ca nghỉ</th>
-                                    <th class="py-3.5 px-3 text-right">Tổng giờ (Sau 18h)</th>
-                                    <th class="py-3.5 px-4 text-right">Tổng tiền phải trả</th>
-                                </tr>
-                            </thead>
-                            <tbody id="payroll-report-tbody" class="divide-y divide-slate-100 text-sm">
-                                <!-- Render JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- TAB 4: QUẢN LÝ NHÂN SỰ & PHÂN QUYỀN (RBAC) -->
-            <section id="tab-users" class="tab-content hidden space-y-6">
-                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80">
-                    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-                        <div>
-                            <h2 class="text-xl font-bold text-slate-900">Quản Lý Tài Khoản & Phân Quyền Chi Tiết</h2>
+                    <div class="flex justify-end gap-3 pt-3">
                             <p class="text-sm text-slate-500">Tạo tài khoản con, cài đặt mức lương riêng & giới hạn quyền từng chức năng</p>
                         </div>
                         <button onclick="openUserModal()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-md shadow-blue-600/20 transition flex items-center gap-2">
@@ -694,20 +702,33 @@
     </div>
 
     <!-- =====================================================================
-         JAVASCRIPT LOGIC TOÀN DIỆN (STATE, RBAC, PAYROLL ENGINE, EXCEL, QR)
+         JAVASCRIPT LOGIC TOÀN DIỆN (FIREBASE FIRESTORE, RBAC, PAYROLL, EXCEL)
     ====================================================================== -->
     <script>
         // =================================================================
-        // 1. CẤU TRÚC DỮ LIỆU & KHỞI TẠO DỮ LIỆU MẪU (SẴN SÀNG SYNC FIREBASE)
+        // 1. CẤU HÌNH KẾT NỐI FIREBASE FIRESTORE THỜI GIAN THỰC
         // =================================================================
-        const STORAGE_KEY = 'workpulse_vn_db_v1';
+        const firebaseConfig = {
+            apiKey: "AIzaSyC55ZrV4O-dUBPZx1f1kHzijj_hkr_skw0",
+            authDomain: "cham-cong-dehood.firebaseapp.com",
+            projectId: "cham-cong-dehood",
+            storageBucket: "cham-cong-dehood.firebasestorage.app",
+            messagingSenderId: "422443709250",
+            appId: "1:422443709250:web:877fbdf3e3b3976e708edb",
+            measurementId: "G-JZPLYYE4RJ"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const firestore = firebase.firestore();
+
+        const SESSION_KEY = 'dehood_session_uid_v1';
         const EVENING_BONUS_PER_HOUR = 5000; // Cộng 5.000đ/giờ sau 18:00
 
         let db = {
             users: [],
-            attendance: [], // { id, userId, checkIn, checkOut, status: 'working'|'completed' }
+            logs: [],
             settings: {
-                testMode: true, // Mặc định bật chế độ test để người dùng thử bấm In/Out ngay lập tức
+                testMode: true,
                 gpsEnabled: false,
                 gpsLat: 21.028511,
                 gpsLng: 105.804817,
@@ -715,196 +736,155 @@
                 wifiEnabled: false,
                 wifiIp: '113.190.24.10',
                 qrEnabled: false,
-                qrSecret: 'WP-2026-888'
+                qrSecret: 'DEHOOD-888'
             }
         };
 
         let currentUser = null;
         let activeTab = '';
         let clockInterval = null;
+        let isCloudReady = false;
 
         /**
-         * Khởi tạo dữ liệu mẫu sinh động nếu chưa có trong localStorage
+         * Cập nhật trạng thái kết nối Firestore trên màn hình đăng nhập
          */
-        function initDatabase() {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                try {
-                    db = JSON.parse(saved);
-                    return;
-                } catch (e) {
-                    console.error('Lỗi đọc dữ liệu localStorage:', e);
-                }
+        function updateCloudBadge(status, text) {
+            const badge = document.getElementById('cloud-sync-badge');
+            if (!badge) return;
+            if (status === 'connected') {
+                badge.className = 'inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${text}</span>`;
+            } else if (status === 'error') {
+                badge.className = 'inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200/80';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span>${text}</span>`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>${text}</span>`;
             }
-
-            // Tạo ngày mẫu trong tháng hiện tại
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = now.getMonth();
-
-            // Tìm một ngày Chủ nhật gần nhất trong tháng
-            let sundayDate = new Date(year, month, 1);
-            while (sundayDate.getDay() !== 0) {
-                sundayDate.setDate(sundayDate.getDate() + 1);
-            }
-            if (sundayDate > now) {
-                sundayDate.setDate(sundayDate.getDate() - 7);
-            }
-
-            // Ngày hôm qua (nếu là mùng 1 thì lấy ngày hiện tại)
-            const yesterday = new Date(now);
-            yesterday.setDate(now.getDate() > 1 ? now.getDate() - 1 : 1);
-
-            db.users = [
-                {
-                    id: 'u_admin',
-                    username: 'admin',
-                    password: '123456',
-                    fullName: 'Nguyễn Minh Quân (Chủ)',
-                    roleTitle: 'Chủ Cửa Hàng',
-                    isOwner: true,
-                    weekdayRate: 50000,
-                    sundayRate: 70000,
-                    standardShifts: 26,
-                    permissions: {
-                        canClock: true,
-                        viewDaily: true,
-                        viewReports: true,
-                        manageUsers: true,
-                        manageSettings: true
-                    }
-                },
-                {
-                    id: 'u_nv1',
-                    username: 'nv1',
-                    password: '123456',
-                    fullName: 'Trần Thị Thu Hà',
-                    roleTitle: 'Trưởng Ca / Thu Ngân',
-                    isOwner: false,
-                    weekdayRate: 28000,
-                    sundayRate: 40000,
-                    standardShifts: 26,
-                    permissions: {
-                        canClock: true,
-                        viewDaily: true,
-                        viewReports: false,
-                        manageUsers: false,
-                        manageSettings: false
-                    }
-                },
-                {
-                    id: 'u_nv2',
-                    username: 'nv2',
-                    password: '123456',
-                    fullName: 'Lê Hoàng Nam',
-                    roleTitle: 'Nhân Viên Pha Chế',
-                    isOwner: false,
-                    weekdayRate: 25000,
-                    sundayRate: 35000,
-                    standardShifts: 24,
-                    permissions: {
-                        canClock: true,
-                        viewDaily: false,
-                        viewReports: false,
-                        manageUsers: false,
-                        manageSettings: false
-                    }
-                },
-                {
-                    id: 'u_nv3',
-                    username: 'nv3',
-                    password: '123456',
-                    fullName: 'Phạm Ngọc Ánh',
-                    roleTitle: 'Phục Vụ Part-time',
-                    isOwner: false,
-                    weekdayRate: 22000,
-                    sundayRate: 30000,
-                    standardShifts: 20,
-                    permissions: {
-                        canClock: true,
-                        viewDaily: false,
-                        viewReports: false,
-                        manageUsers: false,
-                        manageSettings: false
-                    }
-                }
-            ];
-
-            // Dữ liệu chấm công mẫu (bao gồm ca thường, ca qua 18h, ca Chủ nhật và 1 người đang trong ca hôm nay)
-            const makeTimestamp = (baseDate, h, m) => {
-                const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), h, m, 0);
-                return d.getTime();
-            };
-
-            // Tạo một ca đang làm hôm nay cho nv2 (bắt đầu từ 2 tiếng trước)
-            const twoHoursAgo = new Date(now.getTime() - 2 * 3600 * 1000);
-
-            db.attendance = [
-                // Ca làm tối của nv1 (14:00 -> 21:30 => có 3.5h sau 18:00)
-                {
-                    id: 'att_1',
-                    userId: 'u_nv1',
-                    checkIn: makeTimestamp(yesterday, 14, 0),
-                    checkOut: makeTimestamp(yesterday, 21, 30),
-                    status: 'completed'
-                },
-                // Ca Chủ nhật của nv1 (08:00 -> 16:00)
-                {
-                    id: 'att_2',
-                    userId: 'u_nv1',
-                    checkIn: makeTimestamp(sundayDate, 8, 0),
-                    checkOut: makeTimestamp(sundayDate, 16, 0),
-                    status: 'completed'
-                },
-                // Ca làm tối của nv2 (15:00 -> 22:00 => có 4h sau 18:00)
-                {
-                    id: 'att_3',
-                    userId: 'u_nv2',
-                    checkIn: makeTimestamp(yesterday, 15, 0),
-                    checkOut: makeTimestamp(yesterday, 22, 0),
-                    status: 'completed'
-                },
-                // Ca Chủ nhật tối của nv2 (16:00 -> 21:00 => lương CN + 3h sau 18:00)
-                {
-                    id: 'att_4',
-                    userId: 'u_nv2',
-                    checkIn: makeTimestamp(sundayDate, 16, 0),
-                    checkOut: makeTimestamp(sundayDate, 21, 0),
-                    status: 'completed'
-                },
-                // nv2 đang trong ca làm hôm nay (để hiển thị sinh động trên Bảng Daily)
-                {
-                    id: 'att_5',
-                    userId: 'u_nv2',
-                    checkIn: twoHoursAgo.getTime(),
-                    checkOut: null,
-                    status: 'working'
-                },
-                // Ca sáng của nv3 hôm qua (07:30 -> 12:30)
-                {
-                    id: 'att_6',
-                    userId: 'u_nv3',
-                    checkIn: makeTimestamp(yesterday, 7, 30),
-                    checkOut: makeTimestamp(yesterday, 12, 30),
-                    status: 'completed'
-                }
-            ];
-
-            saveDatabase();
         }
 
-        function saveDatabase() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        /**
+         * Khởi tạo bộ lắng nghe thời gian thực (onSnapshot) cho 3 collection: users, logs, settings
+         */
+        async function initFirestoreSync() {
+            try {
+                // 1. Lắng nghe collection 'users'
+                firestore.collection('users').onSnapshot(async (snapshot) => {
+                    if (snapshot.empty) {
+                        // Tự động khởi tạo tài khoản chủ mặc định nếu database lần đầu trống
+                        const defaultAdmin = {
+                            id: 'u_admin',
+                            username: 'admin',
+                            password: '123456',
+                            name: 'Quản Lý (Chủ)',
+                            roleTitle: 'Chủ Cửa Hàng',
+                            role: 'admin',
+                            isOwner: true,
+                            weekdayRate: 50000,
+                            sundayRate: 70000,
+                            standardShifts: 26,
+                            permissions: {
+                                canCheckInOut: true,
+                                canViewDaily: true,
+                                canViewReportExport: true,
+                                canManageUsers: true,
+                                canManageSettings: true
+                            }
+                        };
+                        await firestore.collection('users').doc('u_admin').set(defaultAdmin);
+                        return;
+                    }
+
+                    db.users = snapshot.docs.map(doc => {
+                        const data = doc.data();
+                        // Chuẩn hóa cấu trúc quyền để tương thích hoàn toàn
+                        const perms = data.permissions || {};
+                        return {
+                            id: doc.id,
+                            ...data,
+                            fullName: data.name || data.fullName || data.username,
+                            permissions: {
+                                canCheckInOut: Boolean(perms.canCheckInOut ?? perms.canClock ?? true),
+                                canViewDaily: Boolean(perms.canViewDaily ?? perms.viewDaily ?? false),
+                                canViewReportExport: Boolean(perms.canViewReportExport ?? perms.viewReports ?? false),
+                                canManageUsers: Boolean(perms.canManageUsers ?? perms.manageUsers ?? false),
+                                canManageSettings: Boolean(perms.canManageSettings ?? perms.manageSettings ?? false)
+                            }
+                        };
+                    });
+
+                    isCloudReady = true;
+                    updateCloudBadge('connected', 'Đã kết nối máy chủ Dehood Cloud');
+
+                    // Khôi phục phiên đăng nhập nếu người dùng F5 tải lại trang
+                    const savedUid = localStorage.getItem(SESSION_KEY);
+                    if (!currentUser && savedUid) {
+                        const matched = db.users.find(u => u.id === savedUid);
+                        if (matched) {
+                            enterAppSession(matched, true);
+                        }
+                    } else if (currentUser) {
+                        // Cập nhật lại quyền nếu tài khoản đang đăng nhập vừa được Chủ sửa
+                        const updatedSelf = db.users.find(u => u.id === currentUser.id);
+                        if (!updatedSelf) {
+                            logout();
+                            showToast('Tài khoản của bạn đã bị xóa bởi quản trị viên.', 'error');
+                        } else {
+                            currentUser = updatedSelf;
+                            refreshActiveTabUI();
+                        }
+                    }
+                }, (error) => {
+                    console.error('Lỗi Firestore users:', error);
+                    updateCloudBadge('error', 'Lỗi quyền truy cập Firestore (Kiểm tra Rules)');
+                    showToast('Không thể kết nối Firestore! Vui lòng kiểm tra Rules trên Firebase Console.', 'error');
+                });
+
+                // 2. Lắng nghe collection 'logs' (lịch sử chấm công)
+                firestore.collection('logs').onSnapshot((snapshot) => {
+                    db.logs = snapshot.docs.map(doc => ({
+                        id: doc.id,
+                        ...doc.data()
+                    }));
+                    if (currentUser) {
+                        refreshActiveTabUI();
+                    }
+                }, (error) => {
+                    console.error('Lỗi Firestore logs:', error);
+                });
+
+                // 3. Lắng nghe document 'settings/main'
+                firestore.collection('settings').doc('main').onSnapshot(async (docSnap) => {
+                    if (!docSnap.exists) {
+                        await firestore.collection('settings').doc('main').set(db.settings);
+                        return;
+                    }
+                    db.settings = { ...db.settings, ...docSnap.data() };
+                    if (currentUser) {
+                        refreshActiveTabUI();
+                    }
+                }, (error) => {
+                    console.error('Lỗi Firestore settings:', error);
+                });
+
+            } catch (err) {
+                console.error('Lỗi khởi tạo Firebase:', err);
+                updateCloudBadge('error', 'Lỗi cấu hình Firebase');
+            }
+        }
+
+        function refreshActiveTabUI() {
+            if (!activeTab) return;
+            if (activeTab === 'tab-timeclock') renderTimeclockUI();
+            if (activeTab === 'tab-daily') renderDailyBoard();
+            if (activeTab === 'tab-reports') renderPayrollReport();
+            if (activeTab === 'tab-users') renderUsersList();
+            if (activeTab === 'tab-settings') renderSettingsUI();
         }
 
         // =================================================================
         // 2. BỘ MÁY TÍNH LƯƠNG CHÍNH XÁC TỪNG PHÚT (CORE PAYROLL ENGINE)
         // =================================================================
-        /**
-         * Tính toán chi tiết tiền lương của một ca làm việc:
-         * - Kiểm tra ngày Chủ nhật (getDay() === 0) để áp dụng sundayRate hay weekdayRate
-         * - Bóc tách chính xác từng phút rơi vào khung giờ [18:00 -> 24:00] để cộng +5.000đ/h
-         */
         function calculateShiftPayroll(checkInMs, checkOutMs, user) {
             if (!checkInMs || !checkOutMs || checkOutMs <= checkInMs) {
                 return {
@@ -924,7 +904,6 @@
             const isSunday = startDate.getDay() === 0;
             const appliedRate = isSunday ? Number(user.sundayRate) : Number(user.weekdayRate);
 
-            // Duyệt theo từng phút để đảm bảo độ chính xác tuyệt đối ngay cả khi ca vắt qua nhiều khung giờ
             const startMinute = Math.floor(checkInMs / 60000);
             const endMinute = Math.floor(checkOutMs / 60000);
             const totalMinutes = Math.max(1, endMinute - startMinute);
@@ -933,7 +912,6 @@
             for (let m = startMinute; m < endMinute; m++) {
                 const d = new Date(m * 60000);
                 const hour = d.getHours();
-                // Khung giờ từ 18:00 đến 23:59 (18 <= hour < 24)
                 if (hour >= 18 && hour < 24) {
                     eveningMinutes++;
                 }
@@ -1047,34 +1025,35 @@
         // =================================================================
         // 4. HỆ THỐNG ĐĂNG NHẬP & PHÂN QUYỀN GIAO DIỆN (RBAC)
         // =================================================================
-        document.getElementById('login-form').addEventListener('submit', function(e) {
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
             e.preventDefault();
             const u = document.getElementById('login-username').value.trim();
             const p = document.getElementById('login-password').value.trim();
-            performLogin(u, p);
-        });
+            
+            if (!isCloudReady) {
+                showToast('Đang kết nối dữ liệu đám mây, vui lòng thử lại sau 1 giây...', 'warning');
+                return;
+            }
 
-        function quickLogin(username, password) {
-            document.getElementById('login-username').value = username;
-            document.getElementById('login-password').value = password;
-            performLogin(username, password);
-        }
-
-        function performLogin(username, password) {
-            const found = db.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+            const found = db.users.find(user => user.username.toLowerCase() === u.toLowerCase() && user.password === p);
             if (!found) {
                 showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
                 return;
             }
 
-            currentUser = found;
+            enterAppSession(found, false);
+        });
+
+        function enterAppSession(user, isSilent = false) {
+            currentUser = user;
+            localStorage.setItem(SESSION_KEY, user.id);
+
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('hidden');
 
             document.getElementById('current-user-name').textContent = currentUser.fullName;
             document.getElementById('current-user-role').textContent = currentUser.roleTitle || (currentUser.isOwner ? 'Chủ Cửa Hàng' : 'Nhân viên');
 
-            // Thiết lập tháng mặc định cho bộ lọc
             const now = new Date();
             const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
             document.getElementById('personal-month-filter').value = currentMonthStr;
@@ -1082,37 +1061,37 @@
 
             buildNavigationByPermissions();
             startRealtimeClock();
-            showToast(`Xin chào, ${currentUser.fullName}!`, 'success');
+            if (!isSilent) {
+                showToast(`Xin chào, ${currentUser.fullName}!`, 'success');
+            }
         }
 
         function logout() {
             currentUser = null;
+            localStorage.removeItem(SESSION_KEY);
             if (clockInterval) clearInterval(clockInterval);
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
             document.getElementById('login-password').value = '';
         }
 
-        /**
-         * Xây dựng thanh điều hướng dựa theo quyền chi tiết (RBAC) của tài khoản
-         */
         function buildNavigationByPermissions() {
             const p = currentUser.permissions;
             const navItems = [];
 
-            if (p.canClock) {
+            if (p.canCheckInOut) {
                 navItems.push({ id: 'tab-timeclock', label: 'Chấm Công', icon: 'fa-fingerprint' });
             }
-            if (p.viewDaily) {
+            if (p.canViewDaily) {
                 navItems.push({ id: 'tab-daily', label: 'Bảng Daily', icon: 'fa-clipboard-list' });
             }
-            if (p.viewReports) {
+            if (p.canViewReportExport) {
                 navItems.push({ id: 'tab-reports', label: 'Báo Cáo & Lương', icon: 'fa-chart-pie' });
             }
-            if (p.manageUsers) {
+            if (p.canManageUsers) {
                 navItems.push({ id: 'tab-users', label: 'Nhân Sự', icon: 'fa-users-gear' });
             }
-            if (p.manageSettings) {
+            if (p.canManageSettings) {
                 navItems.push({ id: 'tab-settings', label: 'Cài Đặt', icon: 'fa-sliders' });
             }
 
@@ -1127,7 +1106,6 @@
             }
 
             navItems.forEach(item => {
-                // Desktop button
                 const dBtn = document.createElement('button');
                 dBtn.className = `nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2`;
                 dBtn.dataset.target = item.id;
@@ -1135,7 +1113,6 @@
                 dBtn.onclick = () => switchTab(item.id);
                 desktopNav.appendChild(dBtn);
 
-                // Mobile button
                 const mBtn = document.createElement('button');
                 mBtn.className = `nav-btn-mobile flex-1 flex flex-col items-center justify-center py-1 text-[10px] font-semibold transition gap-1`;
                 mBtn.dataset.target = item.id;
@@ -1144,8 +1121,8 @@
                 mobileNav.appendChild(mBtn);
             });
 
-            // Mở tab đầu tiên hợp lệ
-            switchTab(navItems[0].id);
+            const targetTab = navItems.some(i => i.id === activeTab) ? activeTab : navItems[0].id;
+            switchTab(targetTab);
         }
 
         function switchTab(tabId) {
@@ -1154,7 +1131,6 @@
             const targetEl = document.getElementById(tabId);
             if (targetEl) targetEl.classList.remove('hidden');
 
-            // Cập nhật trạng thái active trên Desktop & Mobile Nav
             document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
                 if (btn.dataset.target === tabId) {
                     btn.className = 'nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-bold bg-white text-blue-600 shadow-sm transition flex items-center gap-2';
@@ -1171,12 +1147,7 @@
                 }
             });
 
-            // Render dữ liệu tương ứng khi chuyển tab
-            if (tabId === 'tab-timeclock') renderTimeclockUI();
-            if (tabId === 'tab-daily') renderDailyBoard();
-            if (tabId === 'tab-reports') renderPayrollReport();
-            if (tabId === 'tab-users') renderUsersList();
-            if (tabId === 'tab-settings') renderSettingsUI();
+            refreshActiveTabUI();
         }
 
         // =================================================================
@@ -1191,9 +1162,8 @@
                     clockEl.textContent = now.toLocaleTimeString('vi-VN', { hour12: false });
                 }
 
-                // Cập nhật bộ đếm nếu nhân viên đang trong ca làm
                 if (currentUser) {
-                    const activeShift = db.attendance.find(a => a.userId === currentUser.id && a.status === 'working');
+                    const activeShift = db.logs.find(a => a.userId === currentUser.id && a.status === 'working');
                     if (activeShift) {
                         const elapsedMs = now.getTime() - activeShift.checkIn;
                         document.getElementById('shift-elapsed-timer').textContent = formatDuration(elapsedMs);
@@ -1225,12 +1195,10 @@
                 dayBadge.className = 'bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg font-semibold';
             }
 
-            // Hiển thị mức lương cá nhân
             document.getElementById('my-weekday-rate').textContent = formatCurrency(currentUser.weekdayRate) + '/h';
             document.getElementById('my-sunday-rate').textContent = formatCurrency(currentUser.sundayRate) + '/h';
 
-            // Kiểm tra ca đang mở
-            const activeShift = db.attendance.find(a => a.userId === currentUser.id && a.status === 'working');
+            const activeShift = db.logs.find(a => a.userId === currentUser.id && a.status === 'working');
             const btnAction = document.getElementById('btn-clock-action');
             const btnIcon = document.getElementById('btn-clock-icon');
             const btnLabel = document.getElementById('btn-clock-label');
@@ -1257,7 +1225,6 @@
                 earningEl.classList.add('hidden');
             }
 
-            // Hiển thị danh sách yêu cầu xác thực
             const cfg = db.settings;
             const checklist = document.getElementById('verification-checklist');
             checklist.innerHTML = '';
@@ -1300,11 +1267,8 @@
             showToast('Đã quét thành công mã QR tại quầy!', 'success');
         }
 
-        /**
-         * Công thức Haversine tính khoảng cách mét giữa 2 tọa độ GPS
-         */
         function getDistanceMeters(lat1, lon1, lat2, lon2) {
-            const R = 6371e3; // mét
+            const R = 6371e3;
             const p1 = lat1 * Math.PI / 180;
             const p2 = lat2 * Math.PI / 180;
             const dp = (lat2 - lat1) * Math.PI / 180;
@@ -1320,7 +1284,6 @@
             if (!currentUser) return;
             const cfg = db.settings;
 
-            // 1. Kiểm tra Mã QR (nếu bật)
             if (cfg.qrEnabled) {
                 const inputQR = document.getElementById('employee-qr-code').value.trim();
                 if (inputQR !== cfg.qrSecret) {
@@ -1329,9 +1292,7 @@
                 }
             }
 
-            // 2. Nếu không bật Test Mode -> Kiểm tra GPS và Wi-Fi IP thật
             if (!cfg.testMode) {
-                // Kiểm tra Wi-Fi IP
                 if (cfg.wifiEnabled) {
                     try {
                         showToast('Đang kiểm tra địa chỉ IP Wi-Fi...', 'info');
@@ -1347,7 +1308,6 @@
                     }
                 }
 
-                // Kiểm tra GPS
                 if (cfg.gpsEnabled) {
                     if (!navigator.geolocation) {
                         showToast('Trình duyệt không hỗ trợ định vị GPS!', 'error');
@@ -1370,43 +1330,45 @@
                 }
             }
 
-            // Thực hiện Check-in hoặc Check-out
             const nowMs = Date.now();
-            const activeShift = db.attendance.find(a => a.userId === currentUser.id && a.status === 'working');
+            const activeShift = db.logs.find(a => a.userId === currentUser.id && a.status === 'working');
 
-            if (!activeShift) {
-                // CHECK-IN
-                db.attendance.unshift({
-                    id: 'att_' + nowMs,
-                    userId: currentUser.id,
-                    checkIn: nowMs,
-                    checkOut: null,
-                    status: 'working'
-                });
-                saveDatabase();
-                document.getElementById('employee-qr-code').value = '';
-                showToast(`Check-in thành công lúc ${formatTime(nowMs)}!`, 'success');
-            } else {
-                // CHECK-OUT
-                activeShift.checkOut = nowMs;
-                activeShift.status = 'completed';
-                saveDatabase();
-                document.getElementById('employee-qr-code').value = '';
-                const calc = calculateShiftPayroll(activeShift.checkIn, activeShift.checkOut, currentUser);
-                showToast(`Check-out thành công! Lương ca này: ${formatCurrency(calc.totalPay)}`, 'success');
+            try {
+                if (!activeShift) {
+                    const logId = 'log_' + nowMs + '_' + currentUser.id;
+                    await firestore.collection('logs').doc(logId).set({
+                        id: logId,
+                        userId: currentUser.id,
+                        userName: currentUser.fullName,
+                        checkIn: nowMs,
+                        checkOut: null,
+                        status: 'working'
+                    });
+                    document.getElementById('employee-qr-code').value = '';
+                    showToast(`Check-in thành công lúc ${formatTime(nowMs)}!`, 'success');
+                } else {
+                    await firestore.collection('logs').doc(activeShift.id).update({
+                        checkOut: nowMs,
+                        status: 'completed'
+                    });
+                    document.getElementById('employee-qr-code').value = '';
+                    const calc = calculateShiftPayroll(activeShift.checkIn, nowMs, currentUser);
+                    showToast(`Check-out thành công! Lương ca này: ${formatCurrency(calc.totalPay)}`, 'success');
+                }
+            } catch (err) {
+                console.error('Lỗi ghi Firestore:', err);
+                showToast('Lỗi đồng bộ lên đám mây! Vui lòng kiểm tra kết nối mạng.', 'error');
             }
-
-            renderTimeclockUI();
         }
 
         function renderPersonalHistory() {
             if (!currentUser) return;
-            const monthVal = document.getElementById('personal-month-filter').value; // YYYY-MM
+            const monthVal = document.getElementById('personal-month-filter').value;
             const [yearStr, monthStr] = monthVal.split('-');
             const filterYear = parseInt(yearStr);
             const filterMonth = parseInt(monthStr) - 1;
 
-            const userRecords = db.attendance.filter(a => {
+            const userRecords = db.logs.filter(a => {
                 if (a.userId !== currentUser.id) return false;
                 const d = new Date(a.checkIn);
                 return d.getFullYear() === filterYear && d.getMonth() === filterMonth;
@@ -1468,7 +1430,7 @@
         // =================================================================
         function renderDailyBoard() {
             const nowMs = Date.now();
-            const todayRecords = db.attendance.filter(a => isSameDay(a.checkIn, nowMs));
+            const todayRecords = db.logs.filter(a => isSameDay(a.checkIn, nowMs));
 
             const workingUsers = [];
             const completedUsers = [];
@@ -1491,7 +1453,6 @@
             document.getElementById('daily-completed-count').textContent = completedUsers.length;
             document.getElementById('daily-absent-count').textContent = absentUsers.length;
 
-            // Render Cột Đang làm
             const workingListEl = document.getElementById('daily-working-list');
             workingListEl.innerHTML = workingUsers.length === 0 
                 ? '<div class="text-xs text-slate-400 text-center py-6">Hiện không có ai đang trong ca</div>'
@@ -1511,7 +1472,6 @@
                         </div>`;
                 }).join('');
 
-            // Render Cột Đã xong ca
             const completedListEl = document.getElementById('daily-completed-list');
             completedListEl.innerHTML = completedUsers.length === 0
                 ? '<div class="text-xs text-slate-400 text-center py-6">Chưa có ca nào hoàn thành hôm nay</div>'
@@ -1528,7 +1488,6 @@
                         </div>`;
                 }).join('');
 
-            // Render Cột Chưa chấm công
             const absentListEl = document.getElementById('daily-absent-list');
             absentListEl.innerHTML = absentUsers.length === 0
                 ? '<div class="text-xs text-emerald-600 font-semibold text-center py-6">Tất cả nhân sự đều đã chấm công!</div>'
@@ -1548,7 +1507,7 @@
         // =================================================================
         function getMonthlyPayrollData(year, monthIndex) {
             return db.users.map(user => {
-                const records = db.attendance.filter(a => {
+                const records = db.logs.filter(a => {
                     if (a.userId !== user.id || a.status !== 'completed') return false;
                     const d = new Date(a.checkIn);
                     return d.getFullYear() === year && d.getMonth() === monthIndex;
@@ -1642,9 +1601,6 @@
             document.getElementById('rep-total-payroll').textContent = formatCurrency(grandPayroll);
         }
 
-        /**
-         * Xuất file Excel (.xlsx) thực tế gồm 2 Sheet bằng thư viện SheetJS
-         */
         function exportToExcel() {
             if (typeof XLSX === 'undefined') {
                 showToast('Thư viện xuất Excel đang tải, vui lòng thử lại sau giây lát!', 'warning');
@@ -1657,7 +1613,6 @@
             const monthIndex = parseInt(monthStr) - 1;
             const reportData = getMonthlyPayrollData(year, monthIndex);
 
-            // Sheet 1: Bảng Tổng Hợp Lương
             const summaryRows = reportData.map((item, idx) => ({
                 'STT': idx + 1,
                 'Họ và Tên': item.user.fullName,
@@ -1675,7 +1630,6 @@
                 'Tổng Thực Nhận (VNĐ)': item.totalPaySum
             }));
 
-            // Sheet 2: Chi Tiết Lịch Sử In-Out
             const detailRows = [];
             reportData.forEach(item => {
                 item.records.forEach(rec => {
@@ -1699,15 +1653,15 @@
             const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
             const wsDetails = XLSX.utils.json_to_sheet(detailRows.length > 0 ? detailRows : [{ 'Thông báo': 'Chưa có dữ liệu chi tiết trong tháng này' }]);
 
-            XLSX.utils.book_append_sheet(wb, wsSummary, 'Bang_Tong_Hop_Luong');
-            XLSX.utils.book_append_sheet(wb, wsDetails, 'Chi_Tiet_In_Out');
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'Bang_Luong_Tong_Hop');
+            XLSX.utils.book_append_sheet(wb, wsDetails, 'Chi_Tiet_Cham_Cong');
 
-            XLSX.writeFile(wb, `Bang_Cong_Luong_${monthVal}.xlsx`);
-            showToast(`Đã xuất file Bang_Cong_Luong_${monthVal}.xlsx thành công!`, 'success');
+            XLSX.writeFile(wb, `Dehood_Bang_Cong_Luong_${monthVal}.xlsx`);
+            showToast(`Đã xuất file Dehood_Bang_Cong_Luong_${monthVal}.xlsx thành công!`, 'success');
         }
 
         // =================================================================
-        // 8. QUẢN LÝ NHÂN SỰ, TẠO / SỬA / XÓA TÀI KHOẢN CON
+        // 8. QUẢN LÝ NHÂN SỰ, TẠO / SỬA / XÓA TÀI KHOẢN CON TRÊN FIRESTORE
         // =================================================================
         function renderUsersList() {
             const grid = document.getElementById('users-grid');
@@ -1715,11 +1669,11 @@
 
             db.users.forEach(u => {
                 const perms = [];
-                if (u.permissions.canClock) perms.push('Chấm công');
-                if (u.permissions.viewDaily) perms.push('Bảng Daily');
-                if (u.permissions.viewReports) perms.push('Báo cáo & Excel');
-                if (u.permissions.manageUsers) perms.push('Quản lý nhân sự');
-                if (u.permissions.manageSettings) perms.push('Cài đặt');
+                if (u.permissions.canCheckInOut) perms.push('Chấm công');
+                if (u.permissions.canViewDaily) perms.push('Bảng Daily');
+                if (u.permissions.canViewReportExport) perms.push('Báo cáo & Excel');
+                if (u.permissions.canManageUsers) perms.push('Quản lý nhân sự');
+                if (u.permissions.canManageSettings) perms.push('Cài đặt');
 
                 const card = document.createElement('div');
                 card.className = 'p-5 rounded-2xl border border-slate-200 bg-slate-50/40 hover:bg-white hover:shadow-md transition flex flex-col justify-between';
@@ -1787,19 +1741,19 @@
                 document.getElementById('form-sunday-rate').value = u.sundayRate;
                 document.getElementById('form-standard-shifts').value = u.standardShifts || 26;
 
-                document.getElementById('perm-canClock').checked = u.permissions.canClock;
-                document.getElementById('perm-viewDaily').checked = u.permissions.viewDaily;
-                document.getElementById('perm-viewReports').checked = u.permissions.viewReports;
-                document.getElementById('perm-manageUsers').checked = u.permissions.manageUsers;
-                document.getElementById('perm-manageSettings').checked = u.permissions.manageSettings;
+                document.getElementById('perm-canCheckInOut').checked = u.permissions.canCheckInOut;
+                document.getElementById('perm-canViewDaily').checked = u.permissions.canViewDaily;
+                document.getElementById('perm-canViewReportExport').checked = u.permissions.canViewReportExport;
+                document.getElementById('perm-canManageUsers').checked = u.permissions.canManageUsers;
+                document.getElementById('perm-canManageSettings').checked = u.permissions.canManageSettings;
             } else {
                 document.getElementById('user-modal-title').textContent = 'Tạo Tài Khoản Nhân Viên Mới';
                 document.getElementById('edit-user-id').value = '';
-                document.getElementById('perm-canClock').checked = true;
-                document.getElementById('perm-viewDaily').checked = false;
-                document.getElementById('perm-viewReports').checked = false;
-                document.getElementById('perm-manageUsers').checked = false;
-                document.getElementById('perm-manageSettings').checked = false;
+                document.getElementById('perm-canCheckInOut').checked = true;
+                document.getElementById('perm-canViewDaily').checked = false;
+                document.getElementById('perm-canViewReportExport').checked = false;
+                document.getElementById('perm-canManageUsers').checked = false;
+                document.getElementById('perm-canManageSettings').checked = false;
             }
 
             modal.classList.remove('hidden');
@@ -1812,20 +1766,21 @@
             modal.classList.remove('flex');
         }
 
-        document.getElementById('user-form').addEventListener('submit', function(e) {
+        document.getElementById('user-form').addEventListener('submit', async function(e) {
             e.preventDefault();
             const editId = document.getElementById('edit-user-id').value;
             const username = document.getElementById('form-username').value.trim();
 
-            // Kiểm tra trùng username
             const duplicate = db.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.id !== editId);
             if (duplicate) {
                 showToast('Tên đăng nhập này đã tồn tại, vui lòng chọn tên khác!', 'error');
                 return;
             }
 
+            const fullNameVal = document.getElementById('form-fullname').value.trim();
             const userPayload = {
-                fullName: document.getElementById('form-fullname').value.trim(),
+                name: fullNameVal,
+                fullName: fullNameVal,
                 roleTitle: document.getElementById('form-roletitle').value.trim() || 'Nhân viên',
                 username: username,
                 password: document.getElementById('form-password').value.trim(),
@@ -1833,37 +1788,33 @@
                 sundayRate: Number(document.getElementById('form-sunday-rate').value) || 0,
                 standardShifts: Number(document.getElementById('form-standard-shifts').value) || 26,
                 permissions: {
-                    canClock: document.getElementById('perm-canClock').checked,
-                    viewDaily: document.getElementById('perm-viewDaily').checked,
-                    viewReports: document.getElementById('perm-viewReports').checked,
-                    manageUsers: document.getElementById('perm-manageUsers').checked,
-                    manageSettings: document.getElementById('perm-manageSettings').checked
+                    canCheckInOut: document.getElementById('perm-canCheckInOut').checked,
+                    canViewDaily: document.getElementById('perm-canViewDaily').checked,
+                    canViewReportExport: document.getElementById('perm-canViewReportExport').checked,
+                    canManageUsers: document.getElementById('perm-canManageUsers').checked,
+                    canManageSettings: document.getElementById('perm-canManageSettings').checked
                 }
             };
 
-            if (editId) {
-                const idx = db.users.findIndex(u => u.id === editId);
-                if (idx !== -1) {
-                    db.users[idx] = { ...db.users[idx], ...userPayload };
-                    // Nếu đang sửa chính mình thì cập nhật lại session
-                    if (currentUser && currentUser.id === editId) {
-                        currentUser = db.users[idx];
-                        buildNavigationByPermissions();
-                    }
+            try {
+                if (editId) {
+                    await firestore.collection('users').doc(editId).update(userPayload);
+                    showToast('Đã đồng bộ cập nhật tài khoản lên đám mây!', 'success');
+                } else {
+                    const newId = 'u_' + Date.now();
+                    await firestore.collection('users').doc(newId).set({
+                        id: newId,
+                        role: 'employee',
+                        isOwner: false,
+                        ...userPayload
+                    });
+                    showToast('Đã tạo tài khoản nhân viên mới trên đám mây!', 'success');
                 }
-                showToast('Đã cập nhật thông tin & phân quyền tài khoản!', 'success');
-            } else {
-                db.users.push({
-                    id: 'u_' + Date.now(),
-                    isOwner: false,
-                    ...userPayload
-                });
-                showToast('Đã tạo tài khoản nhân viên mới thành công!', 'success');
+                closeUserModal();
+            } catch (err) {
+                console.error('Lỗi lưu user:', err);
+                showToast('Không thể lưu tài khoản lên Firestore!', 'error');
             }
-
-            saveDatabase();
-            closeUserModal();
-            renderUsersList();
         });
 
         function deleteUser(userId) {
@@ -1876,13 +1827,19 @@
 
             showConfirm(
                 'Xóa tài khoản nhân viên',
-                `Bạn có chắc chắn muốn xóa tài khoản "${target.fullName}" (@${target.username})? Dữ liệu chấm công của nhân viên này cũng sẽ bị xóa.`,
-                () => {
-                    db.users = db.users.filter(u => u.id !== userId);
-                    db.attendance = db.attendance.filter(a => a.userId !== userId);
-                    saveDatabase();
-                    renderUsersList();
-                    showToast(`Đã xóa tài khoản ${target.fullName}!`, 'success');
+                `Bạn có chắc chắn muốn xóa tài khoản "${target.fullName}" (@${target.username})? Dữ liệu chấm công của nhân viên này trên đám mây cũng sẽ bị xóa.`,
+                async () => {
+                    try {
+                        await firestore.collection('users').doc(userId).delete();
+                        const userLogs = db.logs.filter(l => l.userId === userId);
+                        for (const l of userLogs) {
+                            await firestore.collection('logs').doc(l.id).delete();
+                        }
+                        showToast(`Đã xóa tài khoản ${target.fullName}!`, 'success');
+                    } catch (err) {
+                        console.error('Lỗi xóa user:', err);
+                        showToast('Lỗi khi xóa tài khoản trên Firestore!', 'error');
+                    }
                 }
             );
         }
@@ -1904,18 +1861,26 @@
             renderQRCodeBox();
         }
 
-        function saveSettings() {
-            db.settings.testMode = document.getElementById('cfg-test-mode').checked;
-            db.settings.gpsEnabled = document.getElementById('cfg-gps-enabled').checked;
-            db.settings.gpsLat = parseFloat(document.getElementById('cfg-gps-lat').value) || 0;
-            db.settings.gpsLng = parseFloat(document.getElementById('cfg-gps-lng').value) || 0;
-            db.settings.gpsRadius = parseInt(document.getElementById('cfg-gps-radius').value) || 100;
-            db.settings.wifiEnabled = document.getElementById('cfg-wifi-enabled').checked;
-            db.settings.wifiIp = document.getElementById('cfg-wifi-ip').value.trim();
-            db.settings.qrEnabled = document.getElementById('cfg-qr-enabled').checked;
+        async function saveSettings() {
+            const updatedSettings = {
+                testMode: document.getElementById('cfg-test-mode').checked,
+                gpsEnabled: document.getElementById('cfg-gps-enabled').checked,
+                gpsLat: parseFloat(document.getElementById('cfg-gps-lat').value) || 0,
+                gpsLng: parseFloat(document.getElementById('cfg-gps-lng').value) || 0,
+                gpsRadius: parseInt(document.getElementById('cfg-gps-radius').value) || 100,
+                wifiEnabled: document.getElementById('cfg-wifi-enabled').checked,
+                wifiIp: document.getElementById('cfg-wifi-ip').value.trim(),
+                qrEnabled: document.getElementById('cfg-qr-enabled').checked,
+                qrSecret: db.settings.qrSecret
+            };
 
-            saveDatabase();
-            showToast('Đã lưu cài đặt cơ chế chấm công!', 'success');
+            try {
+                await firestore.collection('settings').doc('main').set(updatedSettings, { merge: true });
+                showToast('Đã lưu & đồng bộ cài đặt lên toàn bộ thiết bị!', 'success');
+            } catch (err) {
+                console.error('Lỗi lưu settings:', err);
+                showToast('Không thể lưu cài đặt lên Firestore!', 'error');
+            }
         }
 
         function detectCurrentGPS() {
@@ -1929,7 +1894,6 @@
                     document.getElementById('cfg-gps-lat').value = pos.coords.latitude.toFixed(6);
                     document.getElementById('cfg-gps-lng').value = pos.coords.longitude.toFixed(6);
                     saveSettings();
-                    showToast('Đã cập nhật tọa độ cửa hàng theo vị trí hiện tại của bạn!', 'success');
                 },
                 () => {
                     showToast('Không thể lấy tọa độ. Vui lòng bật quyền Vị trí trên thiết bị!', 'error');
@@ -1945,7 +1909,6 @@
                 const data = await res.json();
                 document.getElementById('cfg-wifi-ip').value = data.ip;
                 saveSettings();
-                showToast(`Đã lấy IP Wi-Fi hiện tại: ${data.ip}`, 'success');
             } catch (e) {
                 showToast('Không thể tự động lấy IP mạng. Bạn có thể nhập thủ công!', 'error');
             }
@@ -1969,17 +1932,21 @@
             }
         }
 
-        function regenerateQRSecret() {
-            const randomCode = 'WP-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 5).toUpperCase();
+        async function regenerateQRSecret() {
+            const randomCode = 'DEHOOD-' + Math.floor(1000 + Math.random() * 9000);
             db.settings.qrSecret = randomCode;
-            saveDatabase();
-            renderQRCodeBox();
-            showToast(`Đã tạo mã QR mới: ${randomCode}`, 'success');
+            try {
+                await firestore.collection('settings').doc('main').update({ qrSecret: randomCode });
+                renderQRCodeBox();
+                showToast(`Đã tạo mã QR mới: ${randomCode}`, 'success');
+            } catch (err) {
+                showToast('Lỗi cập nhật mã QR trên Firestore!', 'error');
+            }
         }
 
-        // Khởi chạy ứng dụng khi tải trang
+        // Khởi chạy kết nối Firebase khi tải trang
         window.addEventListener('DOMContentLoaded', () => {
-            initDatabase();
+            initFirestoreSync();
         });
     </script>
 </body>
