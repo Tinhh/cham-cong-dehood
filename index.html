@@ -161,33 +161,20 @@
             <!-- ===================================================== -->
             <!-- TAB 1: CHẤM CÔNG -->
             <!-- ===================================================== -->
-            <section id="tab-checkin" class="tab-content hidden space-y-6">
+            <section id="tab-checkin" class="tab-content space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <!-- Clock & Checkin Card -->
                     <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col items-center text-center">
-                        <div class="w-full flex items-center justify-between gap-2 mb-3">
-                            <span id="live-date" class="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">
-                                --/--/----
-                            </span>
-                            <span id="checkin-day-badge" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600">
-                                Ngày thường
-                            </span>
+                        <div id="live-date" class="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-3 py-1 rounded-full mb-2">
+                            Thứ Tư, 09/12/2026
                         </div>
-
-                        <div id="live-clock" class="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight my-3 font-mono">
-                            00:00:00
+                        <div id="live-clock" class="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight my-2 font-mono">
+                            08:00:00
                         </div>
-                        <p class="text-xs text-slate-500 mb-5">Mốc chuẩn: Sáng <strong class="text-slate-700">08:00</strong> • Chiều <strong class="text-slate-700">13:30</strong></p>
-
-                        <!-- Active Shift Status Banner -->
-                        <div id="active-shift-card" class="w-full mb-5 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-                            <div id="active-shift-text" class="text-sm font-medium text-slate-600">Sẵn sàng bắt đầu ca làm việc</div>
-                            <div id="active-shift-timer" class="hidden text-2xl font-extrabold text-blue-600 font-mono mt-1">00:00:00</div>
-                            <div id="active-shift-earning" class="hidden text-xs font-semibold text-emerald-600 mt-1">Tạm tính: 0đ</div>
-                        </div>
+                        <p class="text-xs text-slate-500 mb-6">Mốc chuẩn: Sáng <strong class="text-slate-700">08:00</strong> • Chiều <strong class="text-slate-700">13:30</strong></p>
 
                         <!-- Shift Selector -->
-                        <div class="w-full grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl mb-5">
+                        <div class="w-full grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl mb-6">
                             <button type="button" id="btn-shift-morning" onclick="selectShift('morning')" class="py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm">
                                 Ca Sáng (08:00)
                             </button>
@@ -211,7 +198,7 @@
                                 </button>
                             </div>
                             <div id="qr-input-box" class="hidden mt-3">
-                                <input type="text" id="qr-code-input" placeholder="Nhập mã QR tại quầy..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium uppercase font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <input type="text" id="qr-code-input" placeholder="Nhập mã QR tại quầy..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
                             </div>
                         </div>
 
@@ -222,76 +209,84 @@
                             <span id="checkin-btn-sub" class="text-[11px] text-blue-100 font-medium">Bắt đầu ca làm</span>
                         </button>
 
-                        <!-- Personal Rate Footer -->
-                        <div class="w-full mt-7 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
-                            <div class="p-2 rounded-xl bg-slate-50">
-                                <div class="text-[10px] text-slate-400 uppercase font-bold">Ngày thường</div>
-                                <div id="my-rate-weekday" class="text-xs font-extrabold text-slate-800 mt-0.5">0đ/h</div>
-                            </div>
-                            <div class="p-2 rounded-xl bg-amber-50/70">
-                                <div class="text-[10px] text-amber-600 uppercase font-bold">Chủ nhật</div>
-                                <div id="my-rate-sunday" class="text-xs font-extrabold text-amber-700 mt-0.5">0đ/h</div>
-                            </div>
-                            <div class="p-2 rounded-xl bg-indigo-50/70">
-                                <div class="text-[10px] text-indigo-600 uppercase font-bold">Sau 18:00</div>
-                                <div id="my-rate-overtime" class="text-xs font-extrabold text-indigo-700 mt-0.5">+10.000đ/h</div>
-                            </div>
+                        <div id="validation-hint" class="mt-5 text-xs text-slate-500 flex items-center gap-1.5">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
+                            <span>Sẵn sàng xác thực vị trí & thời gian thực</span>
                         </div>
                     </div>
 
-                    <!-- Today's & Monthly Personal History -->
+                    <!-- Today's Personal History -->
                     <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col">
-                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div class="flex items-center justify-between mb-4">
                             <div>
                                 <h2 class="text-lg font-extrabold text-slate-900">Lịch sử chấm công của bạn</h2>
-                                <p class="text-xs text-slate-500">Đi muộn tự động reset vào Thứ 2 hàng tuần</p>
+                                <p class="text-xs text-slate-500">Các ca làm việc gần nhất được đồng bộ trên Cloud</p>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <span id="my-week-late-badge" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">
-                                    Muộn tuần: 0p
-                                </span>
-                                <span id="my-month-hours-badge" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold">
-                                    Tháng này: 0.00h
-                                </span>
-                            </div>
+                            <span id="my-month-hours-badge" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold">
+                                Tháng này: 0.00h
+                            </span>
                         </div>
 
-                        <div id="my-records-list" class="space-y-3 overflow-y-auto max-h-[480px] pr-1">
-                            <!-- Rendered by JS -->
-                        </div>
+                        <div id="my-records-list" class="space-y-3 overflow-y-auto max-h-[430px] pr-1"></div>
                     </div>
                 </div>
             </section>
 
             <!-- ===================================================== -->
-            <!-- TAB 2: BẢNG DAILY -->
+            <!-- TAB 2: BẢNG DAILY (KHÔI PHỤC GIAO DIỆN CHUẨN) -->
             <!-- ===================================================== -->
             <section id="tab-daily" class="tab-content hidden space-y-6">
-                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                        <div>
-                            <h2 class="text-xl font-extrabold text-slate-900">Bảng Theo Dõi Chấm Công Hàng Ngày</h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Kiểm tra trạng thái vào/ra ca của toàn bộ nhân sự theo ngày</p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <input type="date" id="daily-date-filter" onchange="renderDailyTab()" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <button id="btn-open-manual-record" onclick="openManualRecordModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5 transition">
-                                <i data-lucide="plus" class="w-4 h-4"></i> Chấm Công Bù
-                            </button>
-                        </div>
+                <!-- Header & Bộ lọc ngày -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Bảng Theo Dõi Chấm Công Hàng Ngày (Daily)</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Giám sát trực tiếp giờ vào/ra, phương thức điểm danh và trạng thái ca làm của nhân sự</p>
                     </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="setDailyToday()" class="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 shadow-sm transition">
+                            Hôm nay
+                        </button>
+                        <input type="date" id="daily-date-filter" onchange="renderDailyTab()" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button id="btn-open-manual-record" onclick="openManualRecordModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5 transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Chấm Công Bù
+                        </button>
+                    </div>
+                </div>
 
+                <!-- 4 Thẻ thống kê nhanh trong ngày -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                        <div class="text-[11px] font-bold uppercase text-slate-400">Tổng lượt chấm công</div>
+                        <div id="daily-stat-total" class="text-2xl font-extrabold text-slate-900 mt-1">0 ca</div>
+                    </div>
+                    <div class="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200/70">
+                        <div class="text-[11px] font-bold uppercase text-emerald-700">Đang trong ca</div>
+                        <div id="daily-stat-working" class="text-2xl font-extrabold text-emerald-600 mt-1">0 người</div>
+                    </div>
+                    <div class="bg-blue-50/70 rounded-2xl p-4 border border-blue-200/70">
+                        <div class="text-[11px] font-bold uppercase text-blue-700">Đã hoàn thành ca</div>
+                        <div id="daily-stat-completed" class="text-2xl font-extrabold text-blue-700 mt-1">0 ca</div>
+                    </div>
+                    <div class="bg-rose-50/70 rounded-2xl p-4 border border-rose-200/70">
+                        <div class="text-[11px] font-bold uppercase text-rose-700">Lượt đi muộn</div>
+                        <div id="daily-stat-late" class="text-2xl font-extrabold text-rose-600 mt-1">0 lượt</div>
+                    </div>
+                </div>
+
+                <!-- Bảng chi tiết chấm công trong ngày -->
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
-                                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400 tracking-wider">
-                                    <th class="py-3 px-4">Nhân viên</th>
-                                    <th class="py-3 px-4">Ca làm</th>
-                                    <th class="py-3 px-4">Giờ vào (Check-in)</th>
-                                    <th class="py-3 px-4">Giờ ra (Check-out)</th>
-                                    <th class="py-3 px-4">Đi muộn</th>
-                                    <th class="py-3 px-4">Tổng giờ</th>
-                                    <th class="py-3 px-4 text-right">Thao tác</th>
+                                <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400 tracking-wider">
+                                    <th class="py-3.5 px-5">Nhân viên</th>
+                                    <th class="py-3.5 px-4">Ca làm</th>
+                                    <th class="py-3.5 px-4">Giờ vào (Check-in)</th>
+                                    <th class="py-3.5 px-4">Giờ ra (Check-out)</th>
+                                    <th class="py-3.5 px-4">Xác thực</th>
+                                    <th class="py-3.5 px-4">Trạng thái / Đi muộn</th>
+                                    <th class="py-3.5 px-4 text-right">Tổng giờ</th>
+                                    <th class="py-3.5 px-5 text-right">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody id="daily-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -697,17 +692,18 @@
     </div>
 
     <!-- =====================================================================
-         MODAL 2: CHẤM CÔNG BÙ (TẠI TAB BẢNG DAILY)
+         MODAL 2: CHẤM CÔNG BÙ / SỬA GIỜ CHẤM CÔNG (TẠI TAB BẢNG DAILY)
     ====================================================================== -->
     <div id="manual-record-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                <h3 class="text-lg font-extrabold text-slate-900">Chấm Công Bù Cho Nhân Viên</h3>
+                <h3 id="manual-modal-title" class="text-lg font-extrabold text-slate-900">Chấm Công Bù Cho Nhân Viên</h3>
                 <button onclick="closeManualRecordModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
             <form id="manual-record-form" class="space-y-3.5">
+                <input type="hidden" id="manual-edit-record-id" value="">
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Chọn nhân viên *</label>
                     <select id="manual-user-select" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold"></select>
@@ -803,7 +799,7 @@
     ====================================================================== -->
     <script>
         // =================================================================
-        // 1. CẤU HÌNH KẾT NỐI FIREBASE FIRESTORE
+        // 1. KHỞI TẠO FIREBASE & TRẠNG THÁI TOÀN CỤC
         // =================================================================
         const firebaseConfig = {
             apiKey: "AIzaSyC55ZrV4O-dUBPZx1f1kHzijj_hkr_skw0",
@@ -815,9 +811,12 @@
             measurementId: "G-JZPLYYE4RJ"
         };
 
-        firebase.initializeApp(firebaseConfig);
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
         const firestore = firebase.firestore();
 
+        const SESSION_KEY = 'dehood_session_uid';
         const AUTO_USER_KEY = 'dehood_auto_user';
 
         let db = {
@@ -834,379 +833,50 @@
         };
 
         let currentUser = null;
+        let isCloudReady = false;
         let activeTab = 'checkin';
         let selectedShift = 'morning';
         let selectedMethod = 'GPS';
-        let clockTimer = null;
-        let isCloudReady = false;
+        let clockInterval = null;
 
-        // State cho Modal Chi tiết Nhân sự (Tab Báo Cáo)
         let detailModalState = {
             userId: null,
-            filterMode: 'month', // 'month' | 'week'
-            monthStr: '',        // 'YYYY-MM'
-            weekStartMs: 0,      // Monday 00:00:00.000
-            selectedDateKey: null // 'YYYY-MM-DD' khi click vào 1 ngày trên tờ lịch
+            filterMode: 'month',
+            monthStr: '',
+            weekStartMs: 0,
+            selectedDateKey: null
         };
 
-        function normalizeUser(docId, data) {
-            const d = data || {};
-            const p = d.permissions || {};
-            const isOwner = Boolean(d.isOwner || d.role === 'admin' || docId === 'u_admin');
-            const displayName = String(d.name || d.fullName || d.username || 'Nhân viên');
-            return {
-                id: docId,
-                username: String(d.username || docId),
-                password: String(d.password || '123456'),
-                name: displayName,
-                fullName: displayName,
-                roleTitle: String(d.roleTitle || (isOwner ? 'Chủ Cửa Hàng' : 'Nhân viên')),
-                role: isOwner ? 'admin' : 'employee',
-                isOwner: isOwner,
-                weekdayRate: Number(d.weekdayRate) || 25000,
-                sundayRate: Number(d.sundayRate) || 35000,
-                standardShifts: Number(d.standardShifts) || 26,
-                permissions: {
-                    canCheckInOut: isOwner ? true : Boolean(p.canCheckInOut ?? true),
-                    canViewDaily: isOwner ? true : Boolean(p.canViewDaily ?? false),
-                    canViewReportExport: isOwner ? true : Boolean(p.canViewReportExport ?? false),
-                    canManageUsers: isOwner ? true : Boolean(p.canManageUsers ?? false),
-                    canManageSettings: isOwner ? true : Boolean(p.canManageSettings ?? false)
-                }
-            };
-        }
-
-        function setLoginCloudBadge(type, text) {
-            const el = document.getElementById('login-cloud-badge');
-            if (!el) return;
-            if (type === 'ok') {
-                el.className = 'mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
-                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${text}</span>`;
-            } else if (type === 'err') {
-                el.className = 'mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
-                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>${text}</span>`;
-            }
-        }
-
         // =================================================================
-        // 2. ĐỒNG BỘ FIRESTORE REALTIME & TỰ ĐỘNG ĐĂNG NHẬP
+        // 2. HÀM TIỆN ÍCH THỜI GIAN & TÍNH LƯƠNG / ĐI MUỘN
         // =================================================================
-        function initFirestoreSync() {
-            // 1. Users Collection
-            firestore.collection('users').onSnapshot(async (snapshot) => {
-                if (snapshot.empty) {
-                    const defaultAdmin = {
-                        id: 'u_admin',
-                        username: 'admin',
-                        password: '123456',
-                        name: 'Quản Lý (Chủ)',
-                        roleTitle: 'Chủ Cửa Hàng',
-                        role: 'admin',
-                        isOwner: true,
-                        weekdayRate: 50000,
-                        sundayRate: 70000,
-                        standardShifts: 26,
-                        permissions: {
-                            canCheckInOut: true,
-                            canViewDaily: true,
-                            canViewReportExport: true,
-                            canManageUsers: true,
-                            canManageSettings: true
-                        }
-                    };
-                    await firestore.collection('users').doc('u_admin').set(defaultAdmin);
-                    return;
-                }
-
-                db.users = snapshot.docs.map(doc => normalizeUser(doc.id, doc.data()));
-                isCloudReady = true;
-                setLoginCloudBadge('ok', 'Đã kết nối máy chủ Dehood Cloud');
-
-                // Tự động đăng nhập khi vừa mở lại app
-                const savedUsername = localStorage.getItem(AUTO_USER_KEY);
-                if (savedUsername && !currentUser) {
-                    const foundUser = db.users.find(u => u.username.toLowerCase() === savedUsername.toLowerCase());
-                    if (foundUser) {
-                        enterAppSession(foundUser, true);
-                        return;
-                    }
-                }
-
-                if (currentUser) {
-                    const refreshed = db.users.find(u => u.id === currentUser.id);
-                    if (!refreshed) {
-                        logout();
-                        showToast('Tài khoản của bạn đã bị gỡ khỏi hệ thống.', 'error');
-                    } else {
-                        currentUser = refreshed;
-                        renderNavigation(true);
-                        refreshCurrentView();
-                    }
-                }
-            }, (err) => {
-                console.error('Firestore users error:', err);
-                setLoginCloudBadge('err', 'Lỗi kết nối Firestore (Kiểm tra Rules)');
-            });
-
-            // 2. Records Collection
-            firestore.collection('records').onSnapshot((snapshot) => {
-                db.records = snapshot.docs.map(doc => {
-                    const d = doc.data() || {};
-                    const ci = Number(d.checkIn) || 0;
-                    const co = d.checkOut ? Number(d.checkOut) : null;
-                    const inferredShift = d.shift || (new Date(ci).getHours() < 12 ? 'morning' : 'afternoon');
-                    return {
-                        id: doc.id,
-                        userId: String(d.userId || ''),
-                        userName: String(d.userName || ''),
-                        shift: inferredShift,
-                        method: String(d.method || 'GPS'),
-                        checkIn: ci,
-                        checkOut: co,
-                        status: d.status || (co ? 'completed' : 'working')
-                    };
-                });
-                if (currentUser) {
-                    refreshCurrentView();
-                }
-            }, (err) => {
-                console.error('Firestore records error:', err);
-            });
-
-            // 3. Settings Document
-            firestore.collection('settings').doc('main').onSnapshot(async (docSnap) => {
-                if (!docSnap.exists) {
-                    await firestore.collection('settings').doc('main').set(db.settings);
-                    return;
-                }
-                const s = docSnap.data() || {};
-                db.settings = {
-                    gpsLat: s.gpsLat ?? '',
-                    gpsLng: s.gpsLng ?? '',
-                    gpsRadius: Number(s.gpsRadius) || 150,
-                    wifiIp: s.wifiIp ?? '',
-                    qrSecret: s.qrSecret || s.qrCode || 'DEHOOD2026',
-                    overtimeRate: Number(s.overtimeRate ?? s.eveningBonus ?? 10000)
-                };
-                if (currentUser) {
-                    refreshCurrentView();
-                }
-            }, (err) => {
-                console.error('Firestore settings error:', err);
-            });
+        function toDateKey(tsOrDate) {
+            const d = tsOrDate instanceof Date ? tsOrDate : new Date(tsOrDate);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
         }
 
-        function refreshCurrentView() {
-            if (!currentUser) return;
-            if (activeTab === 'checkin') renderCheckinTab();
-            if (activeTab === 'daily') renderDailyTab();
-            if (activeTab === 'report') renderReportTab();
-            if (activeTab === 'staff') renderStaffTab();
-            if (activeTab === 'settings') renderSettingsTab();
-
-            // Nếu đang mở modal chi tiết nhân sự thì cập nhật realtime
-            const detailModal = document.getElementById('employee-detail-modal');
-            if (detailModal && !detailModal.classList.contains('hidden') && detailModalState.userId) {
-                renderEmployeeDetailContent();
-            }
-            lucide.createIcons();
+        function formatTime(ts) {
+            if (!ts) return '--:--';
+            const d = new Date(ts);
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         }
 
-        // =================================================================
-        // 3. ĐĂNG NHẬP / ĐĂNG XUẤT & PHÂN QUYỀN NAVIGATION
-        // =================================================================
-        document.getElementById('login-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const u = document.getElementById('login-username').value.trim();
-            const p = document.getElementById('login-password').value.trim();
-
-            if (!isCloudReady) {
-                showToast('Đang kết nối dữ liệu đám mây, vui lòng đợi 1 giây...', 'warning');
-                return;
-            }
-
-            const found = db.users.find(user => user.username.toLowerCase() === u.toLowerCase() && user.password === p);
-            if (!found) {
-                showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
-                return;
-            }
-
-            enterAppSession(found, false);
-        });
-
-        function enterAppSession(user, isSilent = false) {
-            currentUser = user;
-            localStorage.setItem(AUTO_USER_KEY, currentUser.username);
-
-            document.getElementById('login-screen').classList.add('hidden');
-            document.getElementById('app-shell').classList.remove('hidden');
-
-            document.getElementById('current-user-name').textContent = currentUser.name;
-            document.getElementById('current-user-role').textContent = currentUser.roleTitle;
-
-            const now = new Date();
-            const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-            const ymd = toDateKey(now);
-
-            document.getElementById('report-month-filter').value = ym;
-            document.getElementById('daily-date-filter').value = ymd;
-
-            // Tự động chọn ca phù hợp giờ hiện tại
-            selectShift(now.getHours() < 12 ? 'morning' : 'afternoon');
-
-            renderNavigation(false);
-            startLiveClock();
-            lucide.createIcons();
-
-            if (!isSilent) {
-                showToast(`Xin chào, ${currentUser.name}!`, 'success');
-            }
+        function formatFullDate(ts) {
+            const d = new Date(ts);
+            const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            return `${days[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
         }
 
-        function logout() {
-            currentUser = null;
-            localStorage.removeItem(AUTO_USER_KEY);
-            if (clockTimer) clearInterval(clockTimer);
-            document.getElementById('app-shell').classList.add('hidden');
-            document.getElementById('login-screen').classList.remove('hidden');
-            document.getElementById('login-password').value = '';
+        function formatCurrency(amount) {
+            return Math.round(amount || 0).toLocaleString('vi-VN') + 'đ';
         }
 
-        function renderNavigation(preserveTab = false) {
-            const p = currentUser.permissions;
-            const items = [];
-            if (p.canCheckInOut) items.push({ id: 'checkin', label: 'Chấm Công', icon: 'fingerprint' });
-            if (p.canViewDaily) items.push({ id: 'daily', label: 'Bảng Daily', icon: 'clipboard-list' });
-            if (p.canViewReportExport) items.push({ id: 'report', label: 'Báo Cáo & Lương', icon: 'pie-chart' });
-            if (p.canManageUsers) items.push({ id: 'staff', label: 'Nhân Sự', icon: 'users' });
-            if (p.canManageSettings) items.push({ id: 'settings', label: 'Cài Đặt', icon: 'sliders' });
-
-            const dNav = document.getElementById('desktop-nav');
-            const mNav = document.getElementById('mobile-nav');
-            dNav.innerHTML = '';
-            mNav.innerHTML = '';
-
-            if (items.length === 0) return;
-
-            items.forEach(item => {
-                const dbBtn = document.createElement('button');
-                dbBtn.dataset.tab = item.id;
-                dbBtn.className = 'nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition';
-                dbBtn.innerHTML = `<i data-lucide="${item.icon}" class="w-4 h-4"></i> <span>${item.label}</span>`;
-                dbBtn.onclick = () => switchTab(item.id);
-                dNav.appendChild(dbBtn);
-
-                const mbBtn = document.createElement('button');
-                mbBtn.dataset.tab = item.id;
-                mbBtn.className = 'mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1 text-[10px] font-semibold gap-1 transition';
-                mbBtn.innerHTML = `<i data-lucide="${item.icon}" class="w-4 h-4"></i> <span>${item.label}</span>`;
-                mbBtn.onclick = () => switchTab(item.id);
-                mNav.appendChild(mbBtn);
-            });
-
-            const nextTab = (preserveTab && items.some(i => i.id === activeTab)) ? activeTab : items[0].id;
-            switchTab(nextTab);
-        }
-
-        function switchTab(tabId) {
-            activeTab = tabId;
-            document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
-            const target = document.getElementById(`tab-${tabId}`);
-            if (target) target.classList.remove('hidden');
-
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                if (btn.dataset.tab === tabId) {
-                    btn.className = 'nav-btn px-3.5 py-2 rounded-lg text-sm font-bold bg-white text-blue-600 shadow-sm flex items-center gap-2 transition';
-                } else {
-                    btn.className = 'nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition';
-                }
-            });
-
-            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
-                if (btn.dataset.tab === tabId) {
-                    btn.className = 'mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1 text-[10px] font-bold text-blue-600 gap-1 transition';
-                } else {
-                    btn.className = 'mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1 text-[10px] font-medium text-slate-400 gap-1 transition';
-                }
-            });
-
-            refreshCurrentView();
-        }
-
-        // =================================================================
-        // 4. CÔNG THỨC TÍNH LƯƠNG, ĐI MUỘN & KHUNG TUẦN/THÁNG
-        // =================================================================
-        /**
-         * Tính số phút đi muộn:
-         * - Trước 12:00 trưa: so với mốc 08:00 AM
-         * - Từ 12:00 trưa trở đi: so với mốc 13:30 (01:30 PM)
-         */
-        function calculateLateMinutes(checkInMs) {
-            if (!checkInMs) return 0;
-            const d = new Date(checkInMs);
-            const mins = d.getHours() * 60 + d.getMinutes();
-            if (mins < 12 * 60) {
-                return Math.max(0, mins - 8 * 60);
-            } else {
-                return Math.max(0, mins - (13 * 60 + 30));
-            }
-        }
-
-        /**
-         * Tính chi tiết lương cho 1 ca làm việc
-         */
-        function calculateRecordStats(rec, user) {
-            const lateMinutes = calculateLateMinutes(rec.checkIn);
-            const endMs = rec.status === 'completed' && rec.checkOut ? rec.checkOut : Date.now();
-            if (!rec.checkIn || endMs <= rec.checkIn) {
-                return {
-                    lateMinutes,
-                    totalHours: 0,
-                    eveningHours: 0,
-                    isSunday: false,
-                    appliedRate: user.weekdayRate,
-                    basePay: 0,
-                    eveningBonus: 0,
-                    totalPay: 0
-                };
-            }
-
-            const startDate = new Date(rec.checkIn);
-            const isSunday = startDate.getDay() === 0;
-            const appliedRate = isSunday ? Number(user.sundayRate) : Number(user.weekdayRate);
-            const overtimeRate = Number(db.settings.overtimeRate) || 10000;
-
-            const startMin = Math.floor(rec.checkIn / 60000);
-            const endMin = Math.floor(endMs / 60000);
-            const totalMinutes = Math.max(1, endMin - startMin);
-
-            let eveningMinutes = 0;
-            for (let m = startMin; m < endMin; m++) {
-                const h = new Date(m * 60000).getHours();
-                if (h >= 18 && h < 24) eveningMinutes++;
-            }
-
-            const totalHours = totalMinutes / 60;
-            const eveningHours = eveningMinutes / 60;
-            const basePay = totalHours * appliedRate;
-            const eveningBonus = eveningHours * overtimeRate;
-            const totalPay = Math.round(basePay + eveningBonus);
-
-            return {
-                lateMinutes,
-                totalHours,
-                eveningHours,
-                isSunday,
-                appliedRate,
-                basePay: Math.round(basePay),
-                eveningBonus: Math.round(eveningBonus),
-                totalPay
-            };
-        }
-
-        function getWeekBounds(refMs = Date.now()) {
-            const d = new Date(refMs);
-            const day = d.getDay(); // 0 = CN, 1 = T2 ...
+        function getWeekBounds(refDate = new Date()) {
+            const d = new Date(refDate);
+            const day = d.getDay();
             const diffToMon = day === 0 ? -6 : 1 - day;
             const monday = new Date(d);
             monday.setDate(d.getDate() + diffToMon);
@@ -1225,71 +895,367 @@
             };
         }
 
-        function toDateKey(dateObj) {
-            const d = new Date(dateObj);
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        // Mốc đi muộn: Sáng 08:00 (480p), Chiều 13:30 (810p)
+        function calculateLateMinutes(checkInMs) {
+            if (!checkInMs) return 0;
+            const d = new Date(checkInMs);
+            const totalMin = d.getHours() * 60 + d.getMinutes();
+            if (totalMin < 12 * 60) {
+                return Math.max(0, totalMin - 8 * 60);
+            } else {
+                return Math.max(0, totalMin - (13 * 60 + 30));
+            }
         }
 
-        function formatCurrency(val) {
-            return new Intl.NumberFormat('vi-VN').format(Math.round(val)) + 'đ';
+        // Tính giờ sau 18:00
+        function calculateAfter18Hours(startMs, endMs) {
+            if (!startMs || !endMs || endMs <= startMs) return 0;
+            let totalAfter18Ms = 0;
+            let cursor = new Date(startMs);
+            cursor.setHours(0, 0, 0, 0);
+
+            while (cursor.getTime() < endMs) {
+                const day18 = new Date(cursor);
+                day18.setHours(18, 0, 0, 0);
+                const nextDay0 = new Date(cursor);
+                nextDay0.setDate(nextDay0.getDate() + 1);
+
+                const overlapStart = Math.max(startMs, day18.getTime());
+                const overlapEnd = Math.min(endMs, nextDay0.getTime());
+                if (overlapEnd > overlapStart) {
+                    totalAfter18Ms += (overlapEnd - overlapStart);
+                }
+                cursor = nextDay0;
+            }
+            return totalAfter18Ms / (1000 * 60 * 60);
         }
 
-        function formatTime(ms) {
-            if (!ms) return '--:--';
-            return new Date(ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        function calculateRecordStats(rec, userObj) {
+            const lateMinutes = calculateLateMinutes(rec.checkIn);
+            const endTs = rec.status === 'completed' && rec.checkOut ? rec.checkOut : Date.now();
+            const totalHours = Math.max(0, (endTs - rec.checkIn) / (1000 * 60 * 60));
+            const eveningHours = rec.status === 'completed' ? calculateAfter18Hours(rec.checkIn, endTs) : 0;
+
+            const isSunday = new Date(rec.checkIn).getDay() === 0;
+            const rate = isSunday ? (Number(userObj.sundayRate) || 35000) : (Number(userObj.weekdayRate) || 25000);
+            const otBonusRate = Number(db.settings.overtimeRate) || 0;
+
+            const basePay = rec.status === 'completed' ? totalHours * rate : 0;
+            const eveningBonus = rec.status === 'completed' ? eveningHours * otBonusRate : 0;
+            const totalPay = basePay + eveningBonus;
+
+            return {
+                lateMinutes,
+                totalHours,
+                eveningHours,
+                isSunday,
+                rate,
+                basePay,
+                eveningBonus,
+                totalPay
+            };
         }
 
-        function formatFullDate(ms) {
-            const d = new Date(ms);
-            const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-            return `${days[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        function normalizeUserRecord(docId, data) {
+            const d = data || {};
+            const isOwner = Boolean(d.isOwner || d.role === 'admin' || d.username === 'admin');
+            const nameStr = d.name || d.fullName || d.username || 'Nhân viên';
+            return {
+                id: docId,
+                username: d.username || docId,
+                password: d.password || '123456',
+                name: nameStr,
+                fullName: nameStr,
+                roleTitle: d.roleTitle || (isOwner ? 'Chủ Cửa Hàng' : 'Nhân viên'),
+                role: isOwner ? 'admin' : 'employee',
+                isOwner,
+                weekdayRate: Number(d.weekdayRate) || 25000,
+                sundayRate: Number(d.sundayRate) || 35000,
+                standardShifts: Number(d.standardShifts) || 26,
+                permissions: {
+                    canCheckInOut: d.permissions?.canCheckInOut !== undefined ? Boolean(d.permissions.canCheckInOut) : true,
+                    canViewDaily: isOwner || Boolean(d.permissions?.canViewDaily),
+                    canViewReportExport: isOwner || Boolean(d.permissions?.canViewReportExport),
+                    canManageUsers: isOwner || Boolean(d.permissions?.canManageUsers),
+                    canManageSettings: isOwner || Boolean(d.permissions?.canManageSettings)
+                }
+            };
         }
 
-        function formatDurationHMS(ms) {
-            const sec = Math.max(0, Math.floor(ms / 1000));
-            const h = Math.floor(sec / 3600);
-            const m = Math.floor((sec % 3600) / 60);
-            const s = sec % 60;
-            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        function updateCloudBadge(status, text) {
+            const loginBadge = document.getElementById('login-cloud-badge');
+            const headerBadge = document.getElementById('header-cloud-status');
+            if (loginBadge) {
+                if (status === 'connected') {
+                    loginBadge.className = 'mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${text}</span>`;
+                } else if (status === 'error') {
+                    loginBadge.className = 'mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+                    loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>${text}</span>`;
+                }
+            }
+            if (headerBadge && status === 'connected') {
+                headerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Đồng bộ Cloud trực tiếp</span>`;
+            }
         }
 
         // =================================================================
-        // 5. TAB 1: CHẤM CÔNG (CHECK-IN / CHECK-OUT)
+        // 3. ĐỒNG BỘ DỮ LIỆU FIRESTORE THỜI GIAN THỰC
+        // =================================================================
+        async function initFirestoreSync() {
+            try {
+                // 1. Lắng nghe collection 'users'
+                firestore.collection('users').onSnapshot(async (snapshot) => {
+                    if (snapshot.empty) {
+                        const defaultAdmin = {
+                            id: 'u_admin',
+                            username: 'admin',
+                            password: '123456',
+                            name: 'Quản Lý (Chủ)',
+                            fullName: 'Quản Lý (Chủ)',
+                            roleTitle: 'Chủ Cửa Hàng',
+                            role: 'admin',
+                            isOwner: true,
+                            weekdayRate: 50000,
+                            sundayRate: 70000,
+                            standardShifts: 26,
+                            permissions: {
+                                canCheckInOut: true,
+                                canViewDaily: true,
+                                canViewReportExport: true,
+                                canManageUsers: true,
+                                canManageSettings: true
+                            }
+                        };
+                        await firestore.collection('users').doc('u_admin').set(defaultAdmin);
+                        return;
+                    }
+
+                    db.users = snapshot.docs.map(doc => normalizeUserRecord(doc.id, doc.data()));
+                    isCloudReady = true;
+                    updateCloudBadge('connected', 'Đã kết nối máy chủ Dehood Cloud');
+
+                    // Tự động đăng nhập nếu trình duyệt đã lưu phiên trước đó
+                    const savedUsername = localStorage.getItem(AUTO_USER_KEY);
+                    if (savedUsername && !currentUser) {
+                        const foundUser = db.users.find(u => u.username === savedUsername);
+                        if (foundUser) {
+                            enterAppSession(foundUser, true);
+                        }
+                    } else if (currentUser) {
+                        const refreshed = db.users.find(u => u.id === currentUser.id);
+                        if (refreshed) {
+                            currentUser = refreshed;
+                            buildNavigation();
+                            renderActiveTab();
+                        }
+                    }
+                }, (err) => {
+                    console.error('Lỗi tải users:', err);
+                    updateCloudBadge('error', 'Lỗi kết nối Cloud - Kiểm tra mạng');
+                });
+
+                // 2. Lắng nghe collection 'settings'
+                firestore.collection('settings').doc('main').onSnapshot((doc) => {
+                    if (doc.exists) {
+                        db.settings = { ...db.settings, ...doc.data() };
+                        if (currentUser && activeTab === 'settings') renderSettingsTab();
+                        if (currentUser && activeTab === 'report') renderReportTab();
+                    }
+                });
+
+                // 3. Lắng nghe collection 'records'
+                firestore.collection('records').onSnapshot((snapshot) => {
+                    db.records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    if (currentUser) {
+                        renderActiveTab();
+                        if (detailModalState.userId) {
+                            renderEmployeeDetailContent();
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('initFirestoreSync error:', error);
+                showToast('Không thể khởi tạo kết nối Firebase!', 'error');
+            }
+        }
+
+        // =================================================================
+        // 4. HỆ THỐNG ĐĂNG NHẬP & PHÂN QUYỀN GIAO DIỆN
+        // =================================================================
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value.trim();
+
+            if (!isCloudReady) {
+                showToast('Đang kết nối dữ liệu đám mây, vui lòng thử lại sau 1 giây...', 'warning');
+                return;
+            }
+
+            const found = db.users.find(user => user.username.toLowerCase() === u.toLowerCase() && user.password === p);
+            if (!found) {
+                showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
+                return;
+            }
+
+            enterAppSession(found, false);
+        });
+
+        function enterAppSession(user, isSilent = false) {
+            currentUser = user;
+            localStorage.setItem(AUTO_USER_KEY, currentUser.username);
+            localStorage.setItem(SESSION_KEY, user.id);
+
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+
+            document.getElementById('current-user-name').textContent = currentUser.name;
+            document.getElementById('current-user-role').textContent = currentUser.roleTitle;
+
+            // Khởi tạo giá trị mặc định cho bộ lọc ngày & tháng
+            const now = new Date();
+            const todayStr = toDateKey(now);
+            const monthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+            const dailyInput = document.getElementById('daily-date-filter');
+            if (dailyInput && !dailyInput.value) dailyInput.value = todayStr;
+
+            const reportMonthInput = document.getElementById('report-month-filter');
+            if (reportMonthInput && !reportMonthInput.value) reportMonthInput.value = monthStr;
+
+            // Tự động chọn ca theo giờ hiện tại
+            selectShift(now.getHours() < 12 ? 'morning' : 'afternoon');
+
+            buildNavigation();
+            startLiveClock();
+
+            // Mở tab đầu tiên mà user có quyền
+            const allowedTabs = getAllowedTabs();
+            if (allowedTabs.length > 0) {
+                switchTab(allowedTabs[0].id);
+            }
+
+            if (!isSilent) {
+                showToast(`Xin chào, ${currentUser.name}!`, 'success');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem(AUTO_USER_KEY);
+            localStorage.removeItem(SESSION_KEY);
+            currentUser = null;
+            if (clockInterval) clearInterval(clockInterval);
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+            showToast('Đã đăng xuất khỏi hệ thống', 'info');
+        }
+
+        function getAllowedTabs() {
+            if (!currentUser) return [];
+            const p = currentUser.permissions;
+            const allTabs = [
+                { id: 'checkin', label: 'Chấm Công', icon: 'fingerprint', allowed: p.canCheckInOut },
+                { id: 'daily', label: 'Bảng Daily', icon: 'clipboard-list', allowed: p.canViewDaily },
+                { id: 'report', label: 'Báo Cáo & Lương', icon: 'pie-chart', allowed: p.canViewReportExport },
+                { id: 'staff', label: 'Nhân Sự', icon: 'users', allowed: p.canManageUsers },
+                { id: 'settings', label: 'Cài Đặt', icon: 'sliders', allowed: p.canManageSettings }
+            ];
+            return allTabs.filter(t => t.allowed);
+        }
+
+        function buildNavigation() {
+            const tabs = getAllowedTabs();
+            const desktopNav = document.getElementById('desktop-nav');
+            const mobileNav = document.getElementById('mobile-nav');
+
+            desktopNav.innerHTML = tabs.map(t => `
+                <button data-tab="${t.id}" onclick="switchTab('${t.id}')" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition text-slate-600 hover:text-slate-900">
+                    <i data-lucide="${t.icon}" class="w-4 h-4"></i> ${t.label}
+                </button>
+            `).join('');
+
+            mobileNav.innerHTML = tabs.map(t => `
+                <button data-tab="${t.id}" onclick="switchTab('${t.id}')" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center gap-1 py-1.5 text-[10px] font-bold text-slate-500 transition">
+                    <i data-lucide="${t.icon}" class="w-5 h-5"></i>
+                    <span>${t.label}</span>
+                </button>
+            `).join('');
+
+            lucide.createIcons();
+            highlightActiveNav();
+        }
+
+        function switchTab(tabId) {
+            activeTab = tabId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            highlightActiveNav();
+            renderActiveTab();
+        }
+
+        function highlightActiveNav() {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === activeTab) {
+                    btn.className = 'nav-btn px-3.5 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition bg-white text-blue-600 shadow-sm';
+                } else {
+                    btn.className = 'nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition text-slate-600 hover:text-slate-900';
+                }
+            });
+
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.tab === activeTab) {
+                    btn.className = 'mobile-nav-btn flex-1 flex flex-col items-center justify-center gap-1 py-1.5 text-[10px] font-extrabold text-blue-600 transition';
+                } else {
+                    btn.className = 'mobile-nav-btn flex-1 flex flex-col items-center justify-center gap-1 py-1.5 text-[10px] font-bold text-slate-400 transition';
+                }
+            });
+        }
+
+        function renderActiveTab() {
+            if (!currentUser) return;
+            if (activeTab === 'checkin') renderCheckinTab();
+            else if (activeTab === 'daily') renderDailyTab();
+            else if (activeTab === 'report') renderReportTab();
+            else if (activeTab === 'staff') renderStaffTab();
+            else if (activeTab === 'settings') renderSettingsTab();
+            lucide.createIcons();
+        }
+
+        // =================================================================
+        // 5. TAB 1: CHẤM CÔNG CÁ NHÂN
         // =================================================================
         function startLiveClock() {
-            if (clockTimer) clearInterval(clockTimer);
+            if (clockInterval) clearInterval(clockInterval);
             const tick = () => {
                 const now = new Date();
                 const clockEl = document.getElementById('live-clock');
-                if (clockEl) clockEl.textContent = now.toLocaleTimeString('vi-VN', { hour12: false });
-
-                if (currentUser) {
-                    const active = db.records.find(r => r.userId === currentUser.id && r.status === 'working');
-                    if (active) {
-                        const timerEl = document.getElementById('active-shift-timer');
-                        const earnEl = document.getElementById('active-shift-earning');
-                        if (timerEl) timerEl.textContent = formatDurationHMS(now.getTime() - active.checkIn);
-                        if (earnEl) {
-                            const st = calculateRecordStats(active, currentUser);
-                            earnEl.textContent = `Tạm tính: ${formatCurrency(st.totalPay)} (${st.totalHours.toFixed(2)}h)`;
-                        }
-                    }
+                const dateEl = document.getElementById('live-date');
+                if (clockEl) {
+                    clockEl.textContent = now.toTimeString().split(' ')[0];
+                }
+                if (dateEl) {
+                    const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+                    dateEl.textContent = `${days[now.getDay()]}, ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
                 }
             };
             tick();
-            clockTimer = setInterval(tick, 1000);
+            clockInterval = setInterval(tick, 1000);
         }
 
         function selectShift(shift) {
             selectedShift = shift;
-            const mBtn = document.getElementById('btn-shift-morning');
-            const aBtn = document.getElementById('btn-shift-afternoon');
+            const btnM = document.getElementById('btn-shift-morning');
+            const btnA = document.getElementById('btn-shift-afternoon');
             if (shift === 'morning') {
-                mBtn.className = 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm';
-                aBtn.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
+                btnM.className = 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm';
+                btnA.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
             } else {
-                aBtn.className = 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm';
-                mBtn.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
+                btnA.className = 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm';
+                btnM.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
             }
         }
 
@@ -1307,103 +1273,78 @@
             else qrBox.classList.add('hidden');
         }
 
+        function getActiveWorkingRecord() {
+            if (!currentUser) return null;
+            return db.records.find(r => r.userId === currentUser.id && r.status === 'working') || null;
+        }
+
         function renderCheckinTab() {
             if (!currentUser) return;
-            const now = new Date();
-            const isSun = now.getDay() === 0;
-            const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-            document.getElementById('live-date').textContent = `${days[now.getDay()]}, ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-
-            const dayBadge = document.getElementById('checkin-day-badge');
-            dayBadge.textContent = isSun ? 'Chủ Nhật (Giá đặc biệt)' : 'Ngày thường';
-            dayBadge.className = isSun
-                ? 'text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800'
-                : 'text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600';
-
-            document.getElementById('my-rate-weekday').textContent = formatCurrency(currentUser.weekdayRate) + '/h';
-            document.getElementById('my-rate-sunday').textContent = formatCurrency(currentUser.sundayRate) + '/h';
-            document.getElementById('my-rate-overtime').textContent = `+${formatCurrency(db.settings.overtimeRate)}/h`;
-
-            const active = db.records.find(r => r.userId === currentUser.id && r.status === 'working');
+            const activeRec = getActiveWorkingRecord();
             const btn = document.getElementById('btn-main-checkin');
             const lbl = document.getElementById('checkin-btn-label');
             const sub = document.getElementById('checkin-btn-sub');
-            const statusText = document.getElementById('active-shift-text');
-            const timerEl = document.getElementById('active-shift-timer');
-            const earnEl = document.getElementById('active-shift-earning');
 
-            if (active) {
-                btn.className = 'relative pulse-ring-red w-40 h-40 rounded-full bg-gradient-to-tr from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white shadow-xl shadow-rose-600/30 flex flex-col items-center justify-center gap-1.5 transition active:scale-95';
+            if (activeRec) {
+                btn.className = 'relative pulse-ring-red w-40 h-40 rounded-full bg-gradient-to-tr from-rose-600 to-orange-600 hover:from-rose-700 hover:to-orange-700 text-white shadow-xl shadow-rose-600/30 flex flex-col items-center justify-center gap-1.5 transition active:scale-95';
                 lbl.textContent = 'CHECK OUT';
-                sub.textContent = 'Kết thúc ca làm';
-                statusText.innerHTML = `Đang trong ${active.shift === 'morning' ? 'Ca Sáng' : 'Ca Chiều'} (Vào lúc <strong>${formatTime(active.checkIn)}</strong>)`;
-                timerEl.classList.remove('hidden');
-                earnEl.classList.remove('hidden');
+                sub.textContent = `Vào lúc ${formatTime(activeRec.checkIn)}`;
             } else {
                 btn.className = 'relative pulse-ring w-40 h-40 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xl shadow-blue-600/30 flex flex-col items-center justify-center gap-1.5 transition active:scale-95';
                 lbl.textContent = 'CHECK IN';
                 sub.textContent = 'Bắt đầu ca làm';
-                statusText.textContent = 'Sẵn sàng bắt đầu ca làm việc';
-                timerEl.classList.add('hidden');
-                earnEl.classList.add('hidden');
             }
 
-            // Personal stats & history
-            const weekBounds = getWeekBounds();
-            const myRecords = db.records.filter(r => r.userId === currentUser.id).sort((a, b) => b.checkIn - a.checkIn);
-
-            const weekLate = myRecords
-                .filter(r => r.checkIn >= weekBounds.startMs && r.checkIn <= weekBounds.endMs)
-                .reduce((sum, r) => sum + calculateLateMinutes(r.checkIn), 0);
+            // Lịch sử chấm công cá nhân
+            const now = new Date();
+            const myRecords = db.records
+                .filter(r => r.userId === currentUser.id)
+                .sort((a, b) => b.checkIn - a.checkIn);
 
             const monthHours = myRecords
                 .filter(r => {
                     const d = new Date(r.checkIn);
-                    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && r.status === 'completed';
+                    return r.status === 'completed' && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
                 })
                 .reduce((sum, r) => sum + calculateRecordStats(r, currentUser).totalHours, 0);
 
-            document.getElementById('my-week-late-badge').textContent = `Muộn tuần: ${weekLate}p`;
             document.getElementById('my-month-hours-badge').textContent = `Tháng này: ${monthHours.toFixed(2)}h`;
 
             const listEl = document.getElementById('my-records-list');
             if (myRecords.length === 0) {
-                listEl.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">Bạn chưa có lịch sử chấm công nào</div>`;
+                listEl.innerHTML = `<div class="py-12 text-center text-slate-400 text-sm">Bạn chưa có dữ liệu chấm công nào.</div>`;
                 return;
             }
 
-            listEl.innerHTML = myRecords.slice(0, 30).map(rec => {
+            listEl.innerHTML = myRecords.slice(0, 20).map(rec => {
                 const st = calculateRecordStats(rec, currentUser);
                 const isWorking = rec.status === 'working';
                 return `
-                    <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 flex items-center justify-between gap-3">
+                    <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 flex items-center justify-between gap-3">
                         <div>
                             <div class="flex items-center gap-2">
                                 <span class="font-bold text-slate-900 text-sm">${formatFullDate(rec.checkIn)}</span>
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${rec.shift === 'morning' ? 'bg-sky-100 text-sky-700' : 'bg-indigo-100 text-indigo-700'}">
                                     ${rec.shift === 'morning' ? 'Ca Sáng' : 'Ca Chiều'}
                                 </span>
-                                ${st.isSunday ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-bold">CN</span>' : ''}
                             </div>
                             <div class="text-xs text-slate-500 mt-1 font-mono">
-                                Vào: <strong class="text-blue-600">${formatTime(rec.checkIn)}</strong> • 
-                                Ra: ${isWorking ? '<span class="text-emerald-600 font-sans font-bold">Đang làm...</span>' : `<strong class="text-slate-800">${formatTime(rec.checkOut)}</strong>`}
-                                • <span class="font-sans text-slate-400">(${rec.method})</span>
+                                Vào: <strong class="text-blue-600">${formatTime(rec.checkIn)}</strong> •
+                                Ra: ${isWorking ? '<span class="text-emerald-600 font-sans font-bold">Đang làm việc</span>' : `<strong class="text-slate-800">${formatTime(rec.checkOut)}</strong>`}
                             </div>
                         </div>
                         <div class="text-right">
-                            <div class="font-extrabold text-emerald-700 text-sm">${formatCurrency(st.totalPay)}</div>
-                            <div class="text-[11px] text-slate-500">
-                                ${st.totalHours.toFixed(2)}h 
-                                ${st.lateMinutes > 0 ? `<span class="text-rose-600 font-bold ml-1">(Muộn ${st.lateMinutes}p)</span>` : ''}
-                            </div>
+                            <div class="font-extrabold text-slate-900 text-sm">${st.totalHours.toFixed(2)}h</div>
+                            ${st.lateMinutes > 0
+                                ? `<div class="text-[11px] font-bold text-rose-600">Muộn ${st.lateMinutes}p</div>`
+                                : `<div class="text-[11px] font-semibold text-emerald-600">Đúng giờ</div>`}
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        function getDistanceMeters(lat1, lon1, lat2, lon2) {
+        function calcDistanceMeters(lat1, lon1, lat2, lon2) {
             const R = 6371e3;
             const p1 = lat1 * Math.PI / 180;
             const p2 = lat2 * Math.PI / 180;
@@ -1413,70 +1354,77 @@
             return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
 
-        async function handleCheckInOut() {
-            if (!currentUser) return;
+        async function verifyCheckinMethod() {
             const cfg = db.settings;
-
-            // Validate QR
-            if (selectedMethod === 'QR' && cfg.qrSecret) {
-                const val = document.getElementById('qr-code-input').value.trim();
-                if (val.toUpperCase() !== String(cfg.qrSecret).toUpperCase()) {
-                    showToast('Mã QR không khớp với mã tại cửa hàng!', 'error');
-                    return;
+            if (selectedMethod === 'QR') {
+                const code = (document.getElementById('qr-code-input').value || '').trim();
+                if (!code || code.toLowerCase() !== (cfg.qrSecret || 'DEHOOD2026').toLowerCase()) {
+                    showToast('Mã QR điểm danh không chính xác!', 'error');
+                    return false;
                 }
+                return true;
             }
 
-            // Validate Wi-Fi IP
-            if (selectedMethod === 'WiFi' && cfg.wifiIp && String(cfg.wifiIp).trim() !== '') {
+            if (selectedMethod === 'GPS' && cfg.gpsLat && cfg.gpsLng) {
+                if (!navigator.geolocation) {
+                    showToast('Thiết bị không hỗ trợ định vị GPS!', 'error');
+                    return false;
+                }
                 try {
-                    showToast('Đang kiểm tra địa chỉ IP Wi-Fi...', 'info');
-                    const res = await fetch('https://api.ipify.org?format=json');
-                    const data = await res.json();
-                    if (data.ip !== String(cfg.wifiIp).trim()) {
-                        showToast(`Sai mạng Wi-Fi! IP hiện tại (${data.ip}) không khớp IP quán (${cfg.wifiIp}).`, 'error');
-                        return;
+                    const pos = await new Promise((resolve, reject) => {
+                        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 8000 });
+                    });
+                    const dist = calcDistanceMeters(
+                        pos.coords.latitude, pos.coords.longitude,
+                        parseFloat(cfg.gpsLat), parseFloat(cfg.gpsLng)
+                    );
+                    const maxR = Number(cfg.gpsRadius) || 150;
+                    if (dist > maxR) {
+                        showToast(`Bạn đang cách cửa hàng ${Math.round(dist)}m (Cho phép tối đa ${maxR}m)!`, 'error');
+                        return false;
                     }
                 } catch (e) {
-                    showToast('Không thể kiểm tra IP mạng. Vui lòng thử lại hoặc dùng phương thức khác.', 'error');
-                    return;
+                    showToast('Vui lòng bật định vị GPS trên điện thoại để chấm công!', 'error');
+                    return false;
                 }
             }
 
-            // Validate GPS
-            if (selectedMethod === 'GPS' && cfg.gpsLat !== '' && cfg.gpsLng !== '') {
-                const targetLat = parseFloat(cfg.gpsLat);
-                const targetLng = parseFloat(cfg.gpsLng);
-                if (!isNaN(targetLat) && !isNaN(targetLng)) {
-                    if (!navigator.geolocation) {
-                        showToast('Thiết bị không hỗ trợ định vị GPS!', 'error');
-                        return;
+            if (selectedMethod === 'WiFi' && cfg.wifiIp) {
+                try {
+                    const res = await fetch('https://api.ipify.org?format=json');
+                    const data = await res.json();
+                    if (data.ip !== cfg.wifiIp.trim()) {
+                        showToast(`Sai mạng Wi-Fi cửa hàng (IP hiện tại: ${data.ip})!`, 'error');
+                        return false;
                     }
-                    try {
-                        showToast('Đang xác thực vị trí GPS...', 'info');
-                        const pos = await new Promise((resolve, reject) => {
-                            navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 8000 });
-                        });
-                        const dist = getDistanceMeters(pos.coords.latitude, pos.coords.longitude, targetLat, targetLng);
-                        if (dist > (cfg.gpsRadius || 150)) {
-                            showToast(`Bạn đang cách quán ${Math.round(dist)}m (Vượt bán kính ${cfg.gpsRadius}m)!`, 'error');
-                            return;
-                        }
-                    } catch (e) {
-                        showToast('Vui lòng cấp quyền Vị trí (GPS) trên trình duyệt để chấm công!', 'error');
-                        return;
-                    }
+                } catch (e) {
+                    showToast('Không kiểm tra được IP Wi-Fi, vui lòng thử lại!', 'warning');
+                    return false;
                 }
             }
 
+            return true;
+        }
+
+        async function handleCheckInOut() {
+            if (!currentUser || !isCloudReady) return;
+            const ok = await verifyCheckinMethod();
+            if (!ok) return;
+
+            const activeRec = getActiveWorkingRecord();
             const nowMs = Date.now();
-            const active = db.records.find(r => r.userId === currentUser.id && r.status === 'working');
 
             try {
-                if (!active) {
-                    const id = `rec_${nowMs}_${currentUser.id}`;
-                    const lateMin = calculateLateMinutes(nowMs);
-                    await firestore.collection('records').doc(id).set({
-                        id,
+                if (activeRec) {
+                    await firestore.collection('records').doc(activeRec.id).update({
+                        checkOut: nowMs,
+                        status: 'completed'
+                    });
+                    showToast(`Check-out thành công lúc ${formatTime(nowMs)}!`, 'success');
+                } else {
+                    const newId = `rec_${nowMs}_${currentUser.id}`;
+                    await firestore.collection('records').doc(newId).set({
+                        id: newId,
                         userId: currentUser.id,
                         userName: currentUser.name,
                         shift: selectedShift,
@@ -1485,52 +1433,66 @@
                         checkOut: null,
                         status: 'working'
                     });
-                    document.getElementById('qr-code-input').value = '';
-                    if (lateMin > 0) {
-                        showToast(`Check-in thành công lúc ${formatTime(nowMs)} (Đi muộn ${lateMin} phút)`, 'warning');
-                    } else {
-                        showToast(`Check-in đúng giờ lúc ${formatTime(nowMs)}!`, 'success');
-                    }
-                } else {
-                    await firestore.collection('records').doc(active.id).update({
-                        checkOut: nowMs,
-                        status: 'completed'
-                    });
-                    document.getElementById('qr-code-input').value = '';
-                    const st = calculateRecordStats({ ...active, checkOut: nowMs, status: 'completed' }, currentUser);
-                    showToast(`Check-out thành công! Lương ca: ${formatCurrency(st.totalPay)}`, 'success');
+                    showToast(`Check-in ${selectedShift === 'morning' ? 'Ca Sáng' : 'Ca Chiều'} thành công!`, 'success');
                 }
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi đồng bộ dữ liệu lên Cloud!', 'error');
+                showToast('Lỗi đồng bộ dữ liệu chấm công!', 'error');
             }
         }
 
         // =================================================================
-        // 6. TAB 2: BẢNG DAILY (THEO DÕI THEO NGÀY & CHẤM CÔNG BÙ)
+        // 6. TAB 2: BẢNG DAILY (GIAO DIỆN CHUẨN BAN ĐẦU)
         // =================================================================
+        function setDailyToday() {
+            document.getElementById('daily-date-filter').value = toDateKey(new Date());
+            renderDailyTab();
+        }
+
         function renderDailyTab() {
             const dateStr = document.getElementById('daily-date-filter').value;
             const tbody = document.getElementById('daily-table-body');
             if (!tbody) return;
 
-            const dayRecords = db.records.filter(r => toDateKey(r.checkIn) === dateStr).sort((a, b) => a.checkIn - b.checkIn);
+            const dayRecords = db.records
+                .filter(r => toDateKey(r.checkIn) === dateStr)
+                .sort((a, b) => a.checkIn - b.checkIn);
 
-            if (dayRecords.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 text-sm">Không có dữ liệu chấm công trong ngày ${dateStr}</td></tr>`;
-                return;
-            }
+            const workingCount = dayRecords.filter(r => r.status === 'working').length;
+            const completedCount = dayRecords.filter(r => r.status === 'completed').length;
+            const lateCount = dayRecords.filter(r => calculateLateMinutes(r.checkIn) > 0).length;
+
+            document.getElementById('daily-stat-total').textContent = `${dayRecords.length} ca`;
+            document.getElementById('daily-stat-working').textContent = `${workingCount} người`;
+            document.getElementById('daily-stat-completed').textContent = `${completedCount} ca`;
+            document.getElementById('daily-stat-late').textContent = `${lateCount} lượt`;
 
             const canEdit = currentUser && (currentUser.isOwner || currentUser.permissions.canManageUsers || currentUser.permissions.canManageSettings);
+            const manualBtn = document.getElementById('btn-open-manual-record');
+            if (manualBtn) {
+                manualBtn.style.display = canEdit ? 'inline-flex' : 'none';
+            }
+
+            if (dayRecords.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-12 text-center text-slate-400 text-sm">Chưa có dữ liệu chấm công nào trong ngày ${dateStr}</td></tr>`;
+                return;
+            }
 
             tbody.innerHTML = dayRecords.map(rec => {
                 const userObj = db.users.find(u => u.id === rec.userId) || { weekdayRate: 25000, sundayRate: 35000 };
                 const st = calculateRecordStats(rec, userObj);
                 const isWorking = rec.status === 'working';
+                const methodIcons = {
+                    'GPS': 'map-pin',
+                    'WiFi': 'wifi',
+                    'QR': 'qr-code',
+                    'Chấm bù': 'edit-3'
+                };
+                const mIcon = methodIcons[rec.method] || 'shield-check';
 
                 return `
                     <tr class="hover:bg-slate-50/80 transition">
-                        <td class="py-3.5 px-4">
+                        <td class="py-3.5 px-5">
                             <div class="font-bold text-slate-900">${rec.userName || userObj.name}</div>
                             <div class="text-[11px] text-slate-400">${userObj.roleTitle || 'Nhân viên'}</div>
                         </td>
@@ -1542,20 +1504,30 @@
                         <td class="py-3.5 px-4 font-mono font-bold text-blue-600">${formatTime(rec.checkIn)}</td>
                         <td class="py-3.5 px-4 font-mono">
                             ${isWorking
-                                ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-sans text-xs font-bold">Đang làm việc</span>'
+                                ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-sans text-xs font-bold inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>Đang trong ca</span>'
                                 : `<span class="font-bold text-slate-800">${formatTime(rec.checkOut)}</span>`}
                         </td>
                         <td class="py-3.5 px-4">
-                            ${st.lateMinutes > 0
-                                ? `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 font-bold text-xs">+${st.lateMinutes} phút</span>`
-                                : '<span class="text-emerald-600 text-xs font-semibold">Đúng giờ</span>'}
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-semibold">
+                                <i data-lucide="${mIcon}" class="w-3 h-3"></i> ${rec.method}
+                            </span>
                         </td>
-                        <td class="py-3.5 px-4 font-bold text-slate-700">${st.totalHours.toFixed(2)}h</td>
-                        <td class="py-3.5 px-4 text-right">
+                        <td class="py-3.5 px-4">
+                            ${st.lateMinutes > 0
+                                ? `<span class="px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-600 border border-rose-200/70 font-bold text-xs">Muộn ${st.lateMinutes} phút</span>`
+                                : '<span class="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-xs">Đúng giờ</span>'}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-extrabold text-slate-800">${st.totalHours.toFixed(2)}h</td>
+                        <td class="py-3.5 px-5 text-right">
                             ${canEdit ? `
-                                <button onclick="deleteRecord('${rec.id}')" title="Xóa lượt chấm công" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white transition">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
+                                <div class="inline-flex items-center gap-1.5">
+                                    <button onclick="openEditRecordModal('${rec.id}')" title="Sửa giờ chấm công" class="p-2 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition">
+                                        <i data-lucide="edit-2" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="deleteRecord('${rec.id}')" title="Xóa lượt chấm công" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white transition">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
                             ` : '<span class="text-xs text-slate-400">--</span>'}
                         </td>
                     </tr>
@@ -1564,9 +1536,42 @@
         }
 
         function openManualRecordModal() {
+            document.getElementById('manual-modal-title').textContent = 'Chấm Công Bù Cho Nhân Viên';
+            document.getElementById('manual-edit-record-id').value = '';
             const sel = document.getElementById('manual-user-select');
+            sel.disabled = false;
             sel.innerHTML = db.users.map(u => `<option value="${u.id}">${u.name} (@${u.username})</option>`).join('');
             document.getElementById('manual-date').value = document.getElementById('daily-date-filter').value || toDateKey(new Date());
+            document.getElementById('manual-shift').value = 'morning';
+            document.getElementById('manual-checkin-time').value = '08:00';
+            document.getElementById('manual-checkout-time').value = '12:00';
+
+            const modal = document.getElementById('manual-record-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openEditRecordModal(recId) {
+            const rec = db.records.find(r => r.id === recId);
+            if (!rec) return;
+
+            document.getElementById('manual-modal-title').textContent = 'Chỉnh Sửa Giờ Chấm Công';
+            document.getElementById('manual-edit-record-id').value = rec.id;
+
+            const sel = document.getElementById('manual-user-select');
+            sel.innerHTML = db.users.map(u => `<option value="${u.id}">${u.name} (@${u.username})</option>`).join('');
+            sel.value = rec.userId;
+            sel.disabled = true;
+
+            const inDate = new Date(rec.checkIn);
+            const outDate = rec.checkOut ? new Date(rec.checkOut) : new Date();
+            const toHM = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+            document.getElementById('manual-date').value = toDateKey(inDate);
+            document.getElementById('manual-shift').value = rec.shift || 'morning';
+            document.getElementById('manual-checkin-time').value = toHM(inDate);
+            document.getElementById('manual-checkout-time').value = toHM(outDate);
+
             const modal = document.getElementById('manual-record-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1580,6 +1585,7 @@
 
         document.getElementById('manual-record-form').addEventListener('submit', async function(e) {
             e.preventDefault();
+            const editId = document.getElementById('manual-edit-record-id').value;
             const userId = document.getElementById('manual-user-select').value;
             const dateStr = document.getElementById('manual-date').value;
             const shift = document.getElementById('manual-shift').value;
@@ -1597,23 +1603,33 @@
                 return;
             }
 
-            const id = `rec_${checkInMs}_${userId}`;
             try {
-                await firestore.collection('records').doc(id).set({
-                    id,
-                    userId,
-                    userName: userObj.name,
-                    shift,
-                    method: 'Chấm bù',
-                    checkIn: checkInMs,
-                    checkOut: checkOutMs,
-                    status: 'completed'
-                });
+                if (editId) {
+                    await firestore.collection('records').doc(editId).update({
+                        shift,
+                        checkIn: checkInMs,
+                        checkOut: checkOutMs,
+                        status: 'completed'
+                    });
+                    showToast(`Đã cập nhật giờ chấm công cho ${userObj.name}!`, 'success');
+                } else {
+                    const id = `rec_${checkInMs}_${userId}`;
+                    await firestore.collection('records').doc(id).set({
+                        id,
+                        userId,
+                        userName: userObj.name,
+                        shift,
+                        method: 'Chấm bù',
+                        checkIn: checkInMs,
+                        checkOut: checkOutMs,
+                        status: 'completed'
+                    });
+                    showToast(`Đã thêm ca chấm bù cho ${userObj.name}!`, 'success');
+                }
                 closeManualRecordModal();
-                showToast(`Đã thêm ca chấm bù cho ${userObj.name}!`, 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi lưu dữ liệu chấm bù!', 'error');
+                showToast('Lỗi lưu dữ liệu chấm công!', 'error');
             }
         });
 
