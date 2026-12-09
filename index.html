@@ -451,24 +451,47 @@
                             </div>
                             <div>
                                 <h3 class="text-base font-extrabold text-slate-900">Cấu Hình Xác Thực & Phụ Cấp</h3>
-                                <p class="text-xs text-slate-500">Thiết lập GPS, Wi-Fi IP, Mã QR và phụ cấp tăng ca sau 18:00</p>
+                                <p class="text-xs text-slate-500">Quản lý nhiều vị trí cửa hàng (GPS), Wi-Fi IP, Mã QR và phụ cấp tăng ca sau 18:00</p>
                             </div>
                         </div>
 
                         <form id="system-settings-form" class="space-y-4">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-600 mb-1">Vĩ độ cửa hàng (GPS Lat)</label>
-                                    <input type="text" id="cfg-lat" placeholder="Để trống = bỏ qua GPS" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                            <!-- Danh sách nhiều vị trí cửa hàng / cơ sở (GPS) -->
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600"></i>
+                                            <span>Danh Sách Vị Trí Cửa Hàng / Cơ Sở (GPS)</span>
+                                        </h4>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">Nhân viên ở trong bán kính của <strong>bất kỳ cơ sở nào</strong> bên dưới đều có thể chấm công (Để trống danh sách = bỏ qua kiểm tra GPS)</p>
+                                    </div>
+                                    <button type="button" onclick="fillCurrentGPS()" class="px-3 py-1.5 bg-white hover:bg-blue-50 border border-slate-200 text-blue-700 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                                        <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Lấy tọa độ hiện tại
+                                    </button>
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-600 mb-1">Kinh độ cửa hàng (GPS Lng)</label>
-                                    <input type="text" id="cfg-lng" placeholder="Để trống = bỏ qua GPS" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+
+                                <!-- Form thêm cơ sở mới -->
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                    <div class="sm:col-span-4">
+                                        <input type="text" id="new-loc-name" placeholder="Tên cơ sở (VD: Cơ sở 1)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <input type="text" id="new-loc-lat" placeholder="Vĩ độ (Lat)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <input type="text" id="new-loc-lng" placeholder="Kinh độ (Lng)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div class="sm:col-span-2 flex gap-1.5">
+                                        <input type="number" id="new-loc-radius" value="150" min="10" title="Bán kính (m)" placeholder="Mét" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <button type="button" onclick="addStoreLocation()" title="Thêm cơ sở" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shrink-0 transition">
+                                            + Thêm
+                                        </button>
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-600 mb-1">Bán kính cho phép (mét)</label>
-                                    <input type="number" id="cfg-radius" value="150" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
-                                </div>
+
+                                <!-- Danh sách cơ sở đã lưu -->
+                                <div id="store-locations-list" class="space-y-2 max-h-44 overflow-y-auto pr-0.5"></div>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -486,10 +509,7 @@
                                 </div>
                             </div>
 
-                            <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
-                                <button type="button" onclick="fillCurrentGPS()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
-                                    <i data-lucide="crosshair" class="w-4 h-4"></i> Lấy tọa độ GPS hiện tại
-                                </button>
+                            <div class="pt-1 flex items-center justify-end">
                                 <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
                                     Lưu Cấu Hình Hệ Thống
                                 </button>
@@ -823,6 +843,7 @@
             users: [],
             records: [],
             settings: {
+                locations: [],
                 gpsLat: '',
                 gpsLng: '',
                 gpsRadius: 150,
@@ -837,6 +858,7 @@
         let activeTab = 'checkin';
         let selectedShift = 'morning';
         let selectedMethod = 'GPS';
+        let lastMatchedLocationName = '';
         let clockInterval = null;
 
         let detailModalState = {
@@ -848,14 +870,11 @@
         };
 
         // =================================================================
-        // 2. HÀM TIỆN ÍCH THỜI GIAN & TÍNH LƯƠNG / ĐI MUỘN
+        // 2. HÀM TIỆN ÍCH THỜI GIAN, ĐI MUỘN & TÍNH LƯƠNG
         // =================================================================
         function toDateKey(tsOrDate) {
             const d = tsOrDate instanceof Date ? tsOrDate : new Date(tsOrDate);
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
         function formatTime(ts) {
@@ -870,137 +889,131 @@
             return `${days[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
         }
 
-        function formatCurrency(amount) {
-            return Math.round(amount || 0).toLocaleString('vi-VN') + 'đ';
+        function formatCurrency(val) {
+            return `${Math.round(val || 0).toLocaleString('vi-VN')}đ`;
         }
 
         function getWeekBounds(refDate = new Date()) {
             const d = new Date(refDate);
-            const day = d.getDay();
+            const day = d.getDay(); // 0=CN, 1=T2 ...
             const diffToMon = day === 0 ? -6 : 1 - day;
-            const monday = new Date(d);
-            monday.setDate(d.getDate() + diffToMon);
-            monday.setHours(0, 0, 0, 0);
+            const mon = new Date(d);
+            mon.setDate(d.getDate() + diffToMon);
+            mon.setHours(0, 0, 0, 0);
 
-            const sunday = new Date(monday);
-            sunday.setDate(monday.getDate() + 6);
-            sunday.setHours(23, 59, 59, 999);
+            const sun = new Date(mon);
+            sun.setDate(mon.getDate() + 6);
+            sun.setHours(23, 59, 59, 999);
 
             const fmt = (dt) => `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
             return {
-                startMs: monday.getTime(),
-                endMs: sunday.getTime(),
-                shortLabel: `T2 ${fmt(monday)} - CN ${fmt(sunday)}`,
-                label: `Tuần này: T2 ${fmt(monday)} - CN ${fmt(sunday)}`
+                startMs: mon.getTime(),
+                endMs: sun.getTime(),
+                shortLabel: `T2 ${fmt(mon)} - CN ${fmt(sun)}`,
+                label: `Tuần này: T2 ${fmt(mon)} - CN ${fmt(sun)}`
             };
         }
 
-        // Mốc đi muộn: Sáng 08:00 (480p), Chiều 13:30 (810p)
+        // Mốc đi muộn: Sáng 08:00 AM • Chiều 01:30 PM (13:30)
         function calculateLateMinutes(checkInMs) {
             if (!checkInMs) return 0;
             const d = new Date(checkInMs);
-            const totalMin = d.getHours() * 60 + d.getMinutes();
-            if (totalMin < 12 * 60) {
-                return Math.max(0, totalMin - 8 * 60);
-            } else {
-                return Math.max(0, totalMin - (13 * 60 + 30));
-            }
-        }
-
-        // Tính giờ sau 18:00
-        function calculateAfter18Hours(startMs, endMs) {
-            if (!startMs || !endMs || endMs <= startMs) return 0;
-            let totalAfter18Ms = 0;
-            let cursor = new Date(startMs);
-            cursor.setHours(0, 0, 0, 0);
-
-            while (cursor.getTime() < endMs) {
-                const day18 = new Date(cursor);
-                day18.setHours(18, 0, 0, 0);
-                const nextDay0 = new Date(cursor);
-                nextDay0.setDate(nextDay0.getDate() + 1);
-
-                const overlapStart = Math.max(startMs, day18.getTime());
-                const overlapEnd = Math.min(endMs, nextDay0.getTime());
-                if (overlapEnd > overlapStart) {
-                    totalAfter18Ms += (overlapEnd - overlapStart);
-                }
-                cursor = nextDay0;
-            }
-            return totalAfter18Ms / (1000 * 60 * 60);
+            const actualMin = d.getHours() * 60 + d.getMinutes();
+            const cutoffMin = d.getHours() < 12 ? (8 * 60) : (13 * 60 + 30);
+            return actualMin > cutoffMin ? (actualMin - cutoffMin) : 0;
         }
 
         function calculateRecordStats(rec, userObj) {
             const lateMinutes = calculateLateMinutes(rec.checkIn);
-            const endTs = rec.status === 'completed' && rec.checkOut ? rec.checkOut : Date.now();
-            const totalHours = Math.max(0, (endTs - rec.checkIn) / (1000 * 60 * 60));
-            const eveningHours = rec.status === 'completed' ? calculateAfter18Hours(rec.checkIn, endTs) : 0;
+            if (!rec.checkOut || rec.status !== 'completed') {
+                return {
+                    lateMinutes,
+                    totalHours: 0,
+                    eveningHours: 0,
+                    basePay: 0,
+                    eveningBonus: 0,
+                    totalPay: 0,
+                    isSunday: new Date(rec.checkIn).getDay() === 0
+                };
+            }
 
-            const isSunday = new Date(rec.checkIn).getDay() === 0;
-            const rate = isSunday ? (Number(userObj.sundayRate) || 35000) : (Number(userObj.weekdayRate) || 25000);
-            const otBonusRate = Number(db.settings.overtimeRate) || 0;
+            const durationMs = Math.max(0, rec.checkOut - rec.checkIn);
+            const totalHours = durationMs / 3600000;
 
-            const basePay = rec.status === 'completed' ? totalHours * rate : 0;
-            const eveningBonus = rec.status === 'completed' ? eveningHours * otBonusRate : 0;
+            // Tính phần giờ làm sau 18:00
+            const startD = new Date(rec.checkIn);
+            const cutoff18 = new Date(startD.getFullYear(), startD.getMonth(), startD.getDate(), 18, 0, 0, 0).getTime();
+            let eveningMs = 0;
+            if (rec.checkOut > cutoff18) {
+                eveningMs = Math.max(0, rec.checkOut - Math.max(rec.checkIn, cutoff18));
+            }
+            const eveningHours = eveningMs / 3600000;
+
+            const isSunday = startD.getDay() === 0;
+            const hourlyRate = isSunday
+                ? (Number(userObj?.sundayRate) || 35000)
+                : (Number(userObj?.weekdayRate) || 25000);
+            const overtimeRate = Number(db.settings?.overtimeRate) || 0;
+
+            const basePay = totalHours * hourlyRate;
+            const eveningBonus = eveningHours * overtimeRate;
             const totalPay = basePay + eveningBonus;
 
             return {
                 lateMinutes,
                 totalHours,
                 eveningHours,
-                isSunday,
-                rate,
                 basePay,
                 eveningBonus,
-                totalPay
+                totalPay,
+                isSunday
             };
         }
 
         function normalizeUserRecord(docId, data) {
-            const d = data || {};
-            const isOwner = Boolean(d.isOwner || d.role === 'admin' || d.username === 'admin');
-            const nameStr = d.name || d.fullName || d.username || 'Nhân viên';
+            const name = data.name || data.fullName || data.username || 'Nhân viên';
+            const isOwner = Boolean(data.isOwner || data.role === 'admin' || data.username === 'admin');
             return {
                 id: docId,
-                username: d.username || docId,
-                password: d.password || '123456',
-                name: nameStr,
-                fullName: nameStr,
-                roleTitle: d.roleTitle || (isOwner ? 'Chủ Cửa Hàng' : 'Nhân viên'),
-                role: isOwner ? 'admin' : 'employee',
+                username: data.username || docId,
+                password: data.password || '123456',
+                name,
+                fullName: name,
+                roleTitle: data.roleTitle || (isOwner ? 'Chủ Cửa Hàng' : 'Nhân viên'),
+                role: data.role || (isOwner ? 'admin' : 'employee'),
                 isOwner,
-                weekdayRate: Number(d.weekdayRate) || 25000,
-                sundayRate: Number(d.sundayRate) || 35000,
-                standardShifts: Number(d.standardShifts) || 26,
+                weekdayRate: Number(data.weekdayRate) || 25000,
+                sundayRate: Number(data.sundayRate) || 35000,
+                standardShifts: Number(data.standardShifts) || 26,
                 permissions: {
-                    canCheckInOut: d.permissions?.canCheckInOut !== undefined ? Boolean(d.permissions.canCheckInOut) : true,
-                    canViewDaily: isOwner || Boolean(d.permissions?.canViewDaily),
-                    canViewReportExport: isOwner || Boolean(d.permissions?.canViewReportExport),
-                    canManageUsers: isOwner || Boolean(d.permissions?.canManageUsers),
-                    canManageSettings: isOwner || Boolean(d.permissions?.canManageSettings)
+                    canCheckInOut: data.permissions?.canCheckInOut ?? true,
+                    canViewDaily: data.permissions?.canViewDaily ?? isOwner,
+                    canViewReportExport: data.permissions?.canViewReportExport ?? isOwner,
+                    canManageUsers: data.permissions?.canManageUsers ?? isOwner,
+                    canManageSettings: data.permissions?.canManageSettings ?? isOwner
                 }
             };
         }
 
-        function updateCloudBadge(status, text) {
+        function updateCloudBadge(state, text) {
             const loginBadge = document.getElementById('login-cloud-badge');
-            const headerBadge = document.getElementById('header-cloud-status');
+            const headerStatus = document.getElementById('header-cloud-status');
             if (loginBadge) {
-                if (status === 'connected') {
+                if (state === 'connected') {
                     loginBadge.className = 'mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
                     loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${text}</span>`;
-                } else if (status === 'error') {
-                    loginBadge.className = 'mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
-                    loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>${text}</span>`;
+                } else {
+                    loginBadge.className = 'mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200';
+                    loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>${text}</span>`;
                 }
             }
-            if (headerBadge && status === 'connected') {
-                headerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Đồng bộ Cloud trực tiếp</span>`;
+            if (headerStatus && state === 'connected') {
+                headerStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Đồng bộ Cloud trực tiếp</span>`;
             }
         }
 
         // =================================================================
-        // 3. ĐỒNG BỘ DỮ LIỆU FIRESTORE THỜI GIAN THỰC
+        // 3. ĐỒNG BỘ DỮ LIỆU THỜI GIAN THỰC VỚI FIRESTORE
         // =================================================================
         async function initFirestoreSync() {
             try {
@@ -1041,8 +1054,11 @@
                         const foundUser = db.users.find(u => u.username === savedUsername);
                         if (foundUser) {
                             enterAppSession(foundUser, true);
+                            return;
                         }
-                    } else if (currentUser) {
+                    }
+
+                    if (currentUser) {
                         const refreshed = db.users.find(u => u.id === currentUser.id);
                         if (refreshed) {
                             currentUser = refreshed;
@@ -1050,15 +1066,24 @@
                             renderActiveTab();
                         }
                     }
-                }, (err) => {
-                    console.error('Lỗi tải users:', err);
-                    updateCloudBadge('error', 'Lỗi kết nối Cloud - Kiểm tra mạng');
                 });
 
                 // 2. Lắng nghe collection 'settings'
                 firestore.collection('settings').doc('main').onSnapshot((doc) => {
                     if (doc.exists) {
-                        db.settings = { ...db.settings, ...doc.data() };
+                        const data = doc.data();
+                        let locs = Array.isArray(data.locations) ? data.locations : [];
+                        // Tự động tương thích ngược nếu trước đó chỉ lưu 1 cặp gpsLat/gpsLng
+                        if (locs.length === 0 && data.gpsLat && data.gpsLng) {
+                            locs = [{
+                                id: 'loc_default',
+                                name: 'Cơ sở chính',
+                                lat: String(data.gpsLat),
+                                lng: String(data.gpsLng),
+                                radius: Number(data.gpsRadius) || 150
+                            }];
+                        }
+                        db.settings = { ...db.settings, ...data, locations: locs };
                         if (currentUser && activeTab === 'settings') renderSettingsTab();
                         if (currentUser && activeTab === 'report') renderReportTab();
                     }
@@ -1241,22 +1266,67 @@
                     const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
                     dateEl.textContent = `${days[now.getDay()]}, ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
                 }
+                updateShiftSelectorAvailability(now);
             };
             tick();
             clockInterval = setInterval(tick, 1000);
         }
 
-        function selectShift(shift) {
-            selectedShift = shift;
+        // Khóa nút chọn Ca Sáng nếu đã quá 12:00 trưa (trừ khi nhân viên đang trong ca sáng chờ Check-out)
+        function updateShiftSelectorAvailability(now = new Date()) {
             const btnM = document.getElementById('btn-shift-morning');
             const btnA = document.getElementById('btn-shift-afternoon');
-            if (shift === 'morning') {
-                btnM.className = 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm';
-                btnA.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
-            } else {
-                btnA.className = 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm';
-                btnM.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
+            if (!btnM || !btnA) return;
+
+            const isPastNoon = now.getHours() >= 12;
+            const activeRec = getActiveWorkingRecord();
+
+            if (activeRec) {
+                // Đang trong ca: cố định hiển thị đúng ca đang làm
+                selectedShift = activeRec.shift;
+                btnM.disabled = true;
+                btnA.disabled = true;
+                btnM.className = activeRec.shift === 'morning'
+                    ? 'py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm cursor-not-allowed'
+                    : 'py-2 rounded-lg text-xs font-bold text-slate-400 opacity-50 cursor-not-allowed';
+                btnA.className = activeRec.shift === 'afternoon'
+                    ? 'py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm cursor-not-allowed'
+                    : 'py-2 rounded-lg text-xs font-bold text-slate-400 opacity-50 cursor-not-allowed';
+                return;
             }
+
+            btnA.disabled = false;
+            if (isPastNoon) {
+                btnM.disabled = true;
+                btnM.title = 'Đã quá 12:00 trưa, hết giờ chấm công Ca Sáng';
+                btnM.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 bg-slate-200/60 line-through opacity-60 cursor-not-allowed';
+                if (selectedShift === 'morning') {
+                    selectedShift = 'afternoon';
+                }
+                btnA.className = 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm';
+            } else {
+                btnM.disabled = false;
+                btnM.title = '';
+                if (selectedShift === 'morning') {
+                    btnM.className = 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm';
+                    btnA.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
+                } else {
+                    btnA.className = 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm';
+                    btnM.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
+                }
+            }
+        }
+
+        function selectShift(shift) {
+            const now = new Date();
+            if (shift === 'morning' && now.getHours() >= 12 && !getActiveWorkingRecord()) {
+                showToast('Đã quá 12:00 trưa, không thể chọn chấm công Ca Sáng!', 'error');
+                selectedShift = 'afternoon';
+                updateShiftSelectorAvailability(now);
+                return;
+            }
+            selectedShift = shift;
+            updateShiftSelectorAvailability(now);
         }
 
         function selectMethod(method) {
@@ -1331,6 +1401,7 @@
                             <div class="text-xs text-slate-500 mt-1 font-mono">
                                 Vào: <strong class="text-blue-600">${formatTime(rec.checkIn)}</strong> •
                                 Ra: ${isWorking ? '<span class="text-emerald-600 font-sans font-bold">Đang làm việc</span>' : `<strong class="text-slate-800">${formatTime(rec.checkOut)}</strong>`}
+                                ${rec.locationName ? `<span class="ml-1.5 font-sans text-[11px] text-slate-500">(${rec.locationName})</span>` : ''}
                             </div>
                         </div>
                         <div class="text-right">
@@ -1356,6 +1427,8 @@
 
         async function verifyCheckinMethod() {
             const cfg = db.settings;
+            lastMatchedLocationName = '';
+
             if (selectedMethod === 'QR') {
                 const code = (document.getElementById('qr-code-input').value || '').trim();
                 if (!code || code.toLowerCase() !== (cfg.qrSecret || 'DEHOOD2026').toLowerCase()) {
@@ -1365,7 +1438,9 @@
                 return true;
             }
 
-            if (selectedMethod === 'GPS' && cfg.gpsLat && cfg.gpsLng) {
+            const activeLocations = Array.isArray(cfg.locations) ? cfg.locations.filter(l => l.lat && l.lng) : [];
+
+            if (selectedMethod === 'GPS' && activeLocations.length > 0) {
                 if (!navigator.geolocation) {
                     showToast('Thiết bị không hỗ trợ định vị GPS!', 'error');
                     return false;
@@ -1374,15 +1449,34 @@
                     const pos = await new Promise((resolve, reject) => {
                         navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 8000 });
                     });
-                    const dist = calcDistanceMeters(
-                        pos.coords.latitude, pos.coords.longitude,
-                        parseFloat(cfg.gpsLat), parseFloat(cfg.gpsLng)
-                    );
-                    const maxR = Number(cfg.gpsRadius) || 150;
-                    if (dist > maxR) {
-                        showToast(`Bạn đang cách cửa hàng ${Math.round(dist)}m (Cho phép tối đa ${maxR}m)!`, 'error');
+
+                    let matchedLoc = null;
+                    let nearestLoc = null;
+                    let minDistance = Infinity;
+
+                    for (const loc of activeLocations) {
+                        const dist = calcDistanceMeters(
+                            pos.coords.latitude, pos.coords.longitude,
+                            parseFloat(loc.lat), parseFloat(loc.lng)
+                        );
+                        const maxR = Number(loc.radius) || 150;
+                        if (dist < minDistance) {
+                            minDistance = dist;
+                            nearestLoc = { ...loc, dist, maxR };
+                        }
+                        if (dist <= maxR && !matchedLoc) {
+                            matchedLoc = loc;
+                        }
+                    }
+
+                    if (!matchedLoc) {
+                        showToast(
+                            `Bạn đang cách ${nearestLoc.name} ${Math.round(nearestLoc.dist)}m (Cho phép tối đa ${nearestLoc.maxR}m)!`,
+                            'error'
+                        );
                         return false;
                     }
+                    lastMatchedLocationName = matchedLoc.name;
                 } catch (e) {
                     showToast('Vui lòng bật định vị GPS trên điện thoại để chấm công!', 'error');
                     return false;
@@ -1412,28 +1506,41 @@
             if (!ok) return;
 
             const activeRec = getActiveWorkingRecord();
-            const nowMs = Date.now();
+            const nowObj = new Date();
+            const nowMs = nowObj.getTime();
+
+            // Chặn tuyệt đối Check-in Ca Sáng khi đã quá 12:00 trưa
+            if (!activeRec && selectedShift === 'morning' && nowObj.getHours() >= 12) {
+                selectShift('afternoon');
+                showToast('Đã quá 12:00 trưa, hệ thống không cho phép Check-in Ca Sáng!', 'error');
+                return;
+            }
 
             try {
                 if (activeRec) {
+                    // Thực hiện Check-out
                     await firestore.collection('records').doc(activeRec.id).update({
                         checkOut: nowMs,
                         status: 'completed'
                     });
-                    showToast(`Check-out thành công lúc ${formatTime(nowMs)}!`, 'success');
+                    showToast(`Đã Check-out thành công lúc ${formatTime(nowMs)}!`, 'success');
                 } else {
+                    // Thực hiện Check-in mới
                     const newId = `rec_${nowMs}_${currentUser.id}`;
+                    const methodLabel = lastMatchedLocationName ? `GPS • ${lastMatchedLocationName}` : selectedMethod;
                     await firestore.collection('records').doc(newId).set({
                         id: newId,
                         userId: currentUser.id,
                         userName: currentUser.name,
                         shift: selectedShift,
-                        method: selectedMethod,
+                        method: methodLabel,
+                        locationName: lastMatchedLocationName || '',
                         checkIn: nowMs,
                         checkOut: null,
                         status: 'working'
                     });
-                    showToast(`Check-in ${selectedShift === 'morning' ? 'Ca Sáng' : 'Ca Chiều'} thành công!`, 'success');
+                    const locSuffix = lastMatchedLocationName ? ` tại ${lastMatchedLocationName}` : '';
+                    showToast(`Đã Check-in ${selectedShift === 'morning' ? 'Ca Sáng' : 'Ca Chiều'}${locSuffix} lúc ${formatTime(nowMs)}!`, 'success');
                 }
             } catch (err) {
                 console.error(err);
@@ -1442,21 +1549,21 @@
         }
 
         // =================================================================
-        // 6. TAB 2: BẢNG DAILY (GIAO DIỆN CHUẨN BAN ĐẦU)
+        // 6. TAB 2: BẢNG DAILY (GIÁM SÁT & CHẤM CÔNG BÙ)
         // =================================================================
         function setDailyToday() {
-            document.getElementById('daily-date-filter').value = toDateKey(new Date());
-            renderDailyTab();
+            const input = document.getElementById('daily-date-filter');
+            if (input) {
+                input.value = toDateKey(new Date());
+                renderDailyTab();
+            }
         }
 
         function renderDailyTab() {
-            const dateStr = document.getElementById('daily-date-filter').value;
-            const tbody = document.getElementById('daily-table-body');
-            if (!tbody) return;
-
+            const dateVal = document.getElementById('daily-date-filter').value || toDateKey(new Date());
             const dayRecords = db.records
-                .filter(r => toDateKey(r.checkIn) === dateStr)
-                .sort((a, b) => a.checkIn - b.checkIn);
+                .filter(r => toDateKey(r.checkIn) === dateVal)
+                .sort((a, b) => b.checkIn - a.checkIn);
 
             const workingCount = dayRecords.filter(r => r.status === 'working').length;
             const completedCount = dayRecords.filter(r => r.status === 'completed').length;
@@ -1467,68 +1574,51 @@
             document.getElementById('daily-stat-completed').textContent = `${completedCount} ca`;
             document.getElementById('daily-stat-late').textContent = `${lateCount} lượt`;
 
-            const canEdit = currentUser && (currentUser.isOwner || currentUser.permissions.canManageUsers || currentUser.permissions.canManageSettings);
-            const manualBtn = document.getElementById('btn-open-manual-record');
-            if (manualBtn) {
-                manualBtn.style.display = canEdit ? 'inline-flex' : 'none';
-            }
+            const tbody = document.getElementById('daily-table-body');
+            if (!tbody) return;
 
             if (dayRecords.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="py-12 text-center text-slate-400 text-sm">Chưa có dữ liệu chấm công nào trong ngày ${dateStr}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 text-sm">Chưa có dữ liệu chấm công nào trong ngày ${dateVal.split('-').reverse().join('/')}.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = dayRecords.map(rec => {
-                const userObj = db.users.find(u => u.id === rec.userId) || { weekdayRate: 25000, sundayRate: 35000 };
+                const userObj = db.users.find(u => u.id === rec.userId) || { name: rec.userName || 'Nhân viên', weekdayRate: 25000, sundayRate: 35000 };
                 const st = calculateRecordStats(rec, userObj);
                 const isWorking = rec.status === 'working';
-                const methodIcons = {
-                    'GPS': 'map-pin',
-                    'WiFi': 'wifi',
-                    'QR': 'qr-code',
-                    'Chấm bù': 'edit-3'
-                };
-                const mIcon = methodIcons[rec.method] || 'shield-check';
 
                 return `
                     <tr class="hover:bg-slate-50/80 transition">
-                        <td class="py-3.5 px-5">
-                            <div class="font-bold text-slate-900">${rec.userName || userObj.name}</div>
-                            <div class="text-[11px] text-slate-400">${userObj.roleTitle || 'Nhân viên'}</div>
-                        </td>
+                        <td class="py-3.5 px-5 font-bold text-slate-900">${userObj.name}</td>
                         <td class="py-3.5 px-4">
                             <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${rec.shift === 'morning' ? 'bg-sky-50 text-sky-700' : 'bg-indigo-50 text-indigo-700'}">
                                 ${rec.shift === 'morning' ? 'Ca Sáng' : 'Ca Chiều'}
                             </span>
                         </td>
                         <td class="py-3.5 px-4 font-mono font-bold text-blue-600">${formatTime(rec.checkIn)}</td>
-                        <td class="py-3.5 px-4 font-mono">
+                        <td class="py-3.5 px-4 font-mono font-bold text-slate-800">
+                            ${isWorking ? '<span class="text-emerald-600 font-sans text-xs">--:--</span>' : formatTime(rec.checkOut)}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-semibold">${rec.method || 'GPS'}</span>
+                        </td>
+                        <td class="py-3.5 px-4">
                             ${isWorking
-                                ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-sans text-xs font-bold inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>Đang trong ca</span>'
-                                : `<span class="font-bold text-slate-800">${formatTime(rec.checkOut)}</span>`}
+                                ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Đang làm việc</span>'
+                                : st.lateMinutes > 0
+                                    ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 text-xs font-bold">Muộn ${st.lateMinutes} phút</span>`
+                                    : '<span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">Hoàn thành</span>'}
                         </td>
-                        <td class="py-3.5 px-4">
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-semibold">
-                                <i data-lucide="${mIcon}" class="w-3 h-3"></i> ${rec.method}
-                            </span>
-                        </td>
-                        <td class="py-3.5 px-4">
-                            ${st.lateMinutes > 0
-                                ? `<span class="px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-600 border border-rose-200/70 font-bold text-xs">Muộn ${st.lateMinutes} phút</span>`
-                                : '<span class="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-xs">Đúng giờ</span>'}
-                        </td>
-                        <td class="py-3.5 px-4 text-right font-extrabold text-slate-800">${st.totalHours.toFixed(2)}h</td>
+                        <td class="py-3.5 px-4 text-right font-extrabold text-slate-900">${st.totalHours.toFixed(2)}h</td>
                         <td class="py-3.5 px-5 text-right">
-                            ${canEdit ? `
-                                <div class="inline-flex items-center gap-1.5">
-                                    <button onclick="openEditRecordModal('${rec.id}')" title="Sửa giờ chấm công" class="p-2 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition">
-                                        <i data-lucide="edit-2" class="w-4 h-4"></i>
-                                    </button>
-                                    <button onclick="deleteRecord('${rec.id}')" title="Xóa lượt chấm công" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white transition">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-                            ` : '<span class="text-xs text-slate-400">--</span>'}
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="openEditRecordModal('${rec.id}')" title="Sửa giờ" class="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition">
+                                    <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="deleteRecord('${rec.id}')" title="Xóa" class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
@@ -1539,9 +1629,11 @@
             document.getElementById('manual-modal-title').textContent = 'Chấm Công Bù Cho Nhân Viên';
             document.getElementById('manual-edit-record-id').value = '';
             const sel = document.getElementById('manual-user-select');
-            sel.disabled = false;
             sel.innerHTML = db.users.map(u => `<option value="${u.id}">${u.name} (@${u.username})</option>`).join('');
-            document.getElementById('manual-date').value = document.getElementById('daily-date-filter').value || toDateKey(new Date());
+            sel.disabled = false;
+
+            const dateVal = document.getElementById('daily-date-filter').value || toDateKey(new Date());
+            document.getElementById('manual-date').value = dateVal;
             document.getElementById('manual-shift').value = 'morning';
             document.getElementById('manual-checkin-time').value = '08:00';
             document.getElementById('manual-checkout-time').value = '12:00';
@@ -1563,14 +1655,10 @@
             sel.value = rec.userId;
             sel.disabled = true;
 
-            const inDate = new Date(rec.checkIn);
-            const outDate = rec.checkOut ? new Date(rec.checkOut) : new Date();
-            const toHM = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-
-            document.getElementById('manual-date').value = toDateKey(inDate);
+            document.getElementById('manual-date').value = toDateKey(rec.checkIn);
             document.getElementById('manual-shift').value = rec.shift || 'morning';
-            document.getElementById('manual-checkin-time').value = toHM(inDate);
-            document.getElementById('manual-checkout-time').value = toHM(outDate);
+            document.getElementById('manual-checkin-time').value = formatTime(rec.checkIn);
+            document.getElementById('manual-checkout-time').value = rec.checkOut ? formatTime(rec.checkOut) : formatTime(Date.now());
 
             const modal = document.getElementById('manual-record-modal');
             modal.classList.remove('hidden');
@@ -1593,7 +1681,7 @@
             const outTime = document.getElementById('manual-checkout-time').value;
 
             const userObj = db.users.find(u => u.id === userId);
-            if (!userObj) return;
+            if (!userObj || !dateStr || !inTime || !outTime) return;
 
             const checkInMs = new Date(`${dateStr}T${inTime}:00`).getTime();
             const checkOutMs = new Date(`${dateStr}T${outTime}:00`).getTime();
@@ -2309,69 +2397,157 @@
 
         function renderSettingsTab() {
             const cfg = db.settings;
-            document.getElementById('cfg-lat').value = cfg.gpsLat ?? '';
-            document.getElementById('cfg-lng').value = cfg.gpsLng ?? '';
-            document.getElementById('cfg-radius').value = cfg.gpsRadius || 150;
             document.getElementById('cfg-ip').value = cfg.wifiIp ?? '';
             document.getElementById('cfg-qr').value = cfg.qrSecret || 'DEHOOD2026';
             document.getElementById('cfg-overtime-rate').value = cfg.overtimeRate ?? 10000;
 
+            renderStoreLocationsList();
+
             const tbody = document.getElementById('permissions-matrix-body');
-            tbody.innerHTML = db.users.map(u => {
-                const dis = u.isOwner ? 'disabled checked' : '';
-                return `
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3 px-4">
-                            <div class="font-bold text-slate-900 flex items-center gap-1.5">
-                                <span>${u.name}</span>
-                                ${u.isOwner ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">CHỦ</span>' : ''}
-                            </div>
-                            <div class="text-[11px] text-slate-400 font-mono">@${u.username}</div>
+            if (!tbody) return;
+
+            const permKeys = [
+                'canCheckInOut',
+                'canViewDaily',
+                'canViewReportExport',
+                'canManageUsers',
+                'canManageSettings'
+            ];
+
+            tbody.innerHTML = db.users.map(u => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3.5 px-4">
+                        <div class="font-bold text-slate-900">${u.name}</div>
+                        <div class="text-xs text-slate-400">@${u.username} • ${u.roleTitle}</div>
+                    </td>
+                    ${permKeys.map(key => `
+                        <td class="py-3.5 px-4 text-center">
+                            <input type="checkbox"
+                                ${u.permissions?.[key] ? 'checked' : ''}
+                                ${u.isOwner ? 'disabled' : ''}
+                                onchange="toggleUserPermission('${u.id}', '${key}', this.checked)"
+                                class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer disabled:opacity-50">
                         </td>
-                        <td class="py-3 px-4 text-center">
-                            <input type="checkbox" ${u.permissions.canCheckInOut ? 'checked' : ''} ${dis}
-                                onchange="updatePermission('${u.id}', 'canCheckInOut', this.checked)" class="w-4 h-4 accent-blue-600 cursor-pointer">
-                        </td>
-                        <td class="py-3 px-4 text-center">
-                            <input type="checkbox" ${u.permissions.canViewDaily ? 'checked' : ''} ${dis}
-                                onchange="updatePermission('${u.id}', 'canViewDaily', this.checked)" class="w-4 h-4 accent-blue-600 cursor-pointer">
-                        </td>
-                        <td class="py-3 px-4 text-center">
-                            <input type="checkbox" ${u.permissions.canViewReportExport ? 'checked' : ''} ${dis}
-                                onchange="updatePermission('${u.id}', 'canViewReportExport', this.checked)" class="w-4 h-4 accent-blue-600 cursor-pointer">
-                        </td>
-                        <td class="py-3 px-4 text-center">
-                            <input type="checkbox" ${u.permissions.canManageUsers ? 'checked' : ''} ${dis}
-                                onchange="updatePermission('${u.id}', 'canManageUsers', this.checked)" class="w-4 h-4 accent-blue-600 cursor-pointer">
-                        </td>
-                        <td class="py-3 px-4 text-center">
-                            <input type="checkbox" ${u.permissions.canManageSettings ? 'checked' : ''} ${dis}
-                                onchange="updatePermission('${u.id}', 'canManageSettings', this.checked)" class="w-4 h-4 accent-blue-600 cursor-pointer">
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+                    `).join('')}
+                </tr>
+            `).join('');
         }
 
-        async function updatePermission(userId, key, val) {
+        async function toggleUserPermission(userId, permKey, isAllowed) {
             const u = db.users.find(x => x.id === userId);
             if (!u || u.isOwner) return;
+
+            const updatedPerms = {
+                ...(u.permissions || {}),
+                [permKey]: isAllowed
+            };
+
             try {
                 await firestore.collection('users').doc(userId).update({
-                    [`permissions.${key}`]: val
+                    permissions: updatedPerms
                 });
-                showToast(`Đã cập nhật quyền cho ${u.name}`, 'success');
+                showToast(`Đã cập nhật quyền cho ${u.name}!`, 'success');
             } catch (err) {
-                showToast('Lỗi cập nhật phân quyền!', 'error');
+                console.error(err);
+                showToast('Lỗi cập nhật phân quyền trên Cloud!', 'error');
+            }
+        }
+
+        function renderStoreLocationsList() {
+            const listEl = document.getElementById('store-locations-list');
+            if (!listEl) return;
+            const locs = Array.isArray(db.settings.locations) ? db.settings.locations : [];
+
+            if (locs.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-slate-400 italic py-2 text-center bg-white rounded-xl border border-dashed border-slate-200">Chưa có cơ sở nào được thiết lập (Hệ thống đang cho phép chấm công GPS mọi nơi).</div>`;
+                return;
+            }
+
+            listEl.innerHTML = locs.map(loc => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs">
+                    <div class="min-w-0">
+                        <div class="font-bold text-slate-800 truncate">${loc.name}</div>
+                        <div class="text-[11px] text-slate-500 font-mono truncate">${loc.lat}, ${loc.lng} • Bán kính: <strong class="text-blue-600 font-sans">${loc.radius}m</strong></div>
+                    </div>
+                    <button type="button" onclick="removeStoreLocation('${loc.id}')" title="Xóa cơ sở" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white transition shrink-0">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        async function addStoreLocation() {
+            const nameInput = document.getElementById('new-loc-name');
+            const latInput = document.getElementById('new-loc-lat');
+            const lngInput = document.getElementById('new-loc-lng');
+            const radiusInput = document.getElementById('new-loc-radius');
+
+            const lat = latInput.value.trim();
+            const lng = lngInput.value.trim();
+            const radius = Number(radiusInput.value) || 150;
+            const currentLocs = Array.isArray(db.settings.locations) ? db.settings.locations : [];
+            const name = nameInput.value.trim() || `Cơ sở ${currentLocs.length + 1}`;
+
+            if (!lat || !lng || isNaN(parseFloat(lat)) || isNaN(parseFloat(lng))) {
+                showToast('Vui lòng nhập đúng Vĩ độ (Lat) và Kinh độ (Lng) hợp lệ!', 'error');
+                return;
+            }
+
+            const newLoc = {
+                id: `loc_${Date.now()}`,
+                name,
+                lat,
+                lng,
+                radius
+            };
+
+            const updatedLocs = [...currentLocs, newLoc];
+            try {
+                await firestore.collection('settings').doc('main').set({
+                    locations: updatedLocs,
+                    gpsLat: updatedLocs[0]?.lat || '',
+                    gpsLng: updatedLocs[0]?.lng || '',
+                    gpsRadius: updatedLocs[0]?.radius || 150
+                }, { merge: true });
+
+                nameInput.value = '';
+                latInput.value = '';
+                lngInput.value = '';
+                radiusInput.value = 150;
+                showToast(`Đã thêm "${name}" vào danh sách cơ sở!`, 'success');
+            } catch (err) {
+                showToast('Lỗi khi thêm vị trí cửa hàng!', 'error');
+            }
+        }
+
+        async function removeStoreLocation(locId) {
+            const currentLocs = Array.isArray(db.settings.locations) ? db.settings.locations : [];
+            const target = currentLocs.find(l => l.id === locId);
+            if (!target) return;
+
+            const updatedLocs = currentLocs.filter(l => l.id !== locId);
+            try {
+                await firestore.collection('settings').doc('main').set({
+                    locations: updatedLocs,
+                    gpsLat: updatedLocs[0]?.lat || '',
+                    gpsLng: updatedLocs[0]?.lng || '',
+                    gpsRadius: updatedLocs[0]?.radius || 150
+                }, { merge: true });
+                showToast(`Đã xóa "${target.name}"!`, 'success');
+            } catch (err) {
+                showToast('Lỗi khi xóa vị trí cửa hàng!', 'error');
             }
         }
 
         document.getElementById('system-settings-form').addEventListener('submit', async function(e) {
             e.preventDefault();
+            const currentLocs = Array.isArray(db.settings.locations) ? db.settings.locations : [];
             const payload = {
-                gpsLat: document.getElementById('cfg-lat').value.trim(),
-                gpsLng: document.getElementById('cfg-lng').value.trim(),
-                gpsRadius: Number(document.getElementById('cfg-radius').value) || 150,
+                locations: currentLocs,
+                gpsLat: currentLocs[0]?.lat || '',
+                gpsLng: currentLocs[0]?.lng || '',
+                gpsRadius: currentLocs[0]?.radius || 150,
                 wifiIp: document.getElementById('cfg-ip').value.trim(),
                 qrSecret: document.getElementById('cfg-qr').value.trim() || 'DEHOOD2026',
                 overtimeRate: Number(document.getElementById('cfg-overtime-rate').value) || 0
@@ -2392,9 +2568,9 @@
             showToast('Đang lấy tọa độ GPS...', 'info');
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
-                    document.getElementById('cfg-lat').value = pos.coords.latitude.toFixed(6);
-                    document.getElementById('cfg-lng').value = pos.coords.longitude.toFixed(6);
-                    showToast('Đã điền tọa độ GPS hiện tại, bấm Lưu Cấu Hình để áp dụng!', 'success');
+                    document.getElementById('new-loc-lat').value = pos.coords.latitude.toFixed(6);
+                    document.getElementById('new-loc-lng').value = pos.coords.longitude.toFixed(6);
+                    showToast('Đã điền tọa độ hiện tại, hãy nhập tên cơ sở và bấm "+ Thêm"!', 'success');
                 },
                 () => showToast('Vui lòng cấp quyền Vị trí cho trình duyệt!', 'error'),
                 { enableHighAccuracy: true }
