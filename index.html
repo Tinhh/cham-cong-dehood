@@ -216,18 +216,102 @@
                     </div>
 
                     <!-- Today's Personal History -->
-                    <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col">
-                        <div class="flex items-center justify-between mb-4">
+                    <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col gap-5">
+                        <!-- Header + Nút Đổi Mật Khẩu + Bộ lọc Tháng/Tuần -->
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                             <div>
-                                <h2 class="text-lg font-extrabold text-slate-900">Lịch sử chấm công của bạn</h2>
-                                <p class="text-xs text-slate-500">Các ca làm việc gần nhất được đồng bộ trên Cloud</p>
+                                <h2 class="text-lg font-extrabold text-slate-900">Bảng Công & Lương Cá Nhân</h2>
+                                <p class="text-xs text-slate-500">Theo dõi lịch đi làm, tổng lương tạm tính và phút đi muộn của bạn</p>
                             </div>
-                            <span id="my-month-hours-badge" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold">
-                                Tháng này: 0.00h
-                            </span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="openChangePasswordModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition">
+                                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Đổi mật khẩu
+                                </button>
+                                <span id="my-month-hours-badge" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold">
+                                    Tháng này: 0.00h
+                                </span>
+                            </div>
                         </div>
 
-                        <div id="my-records-list" class="space-y-3 overflow-y-auto max-h-[430px] pr-1"></div>
+                        <!-- Bộ lọc Tháng / Tuần cho tài khoản nhân sự -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/70">
+                            <div class="inline-flex p-1 bg-white rounded-xl border border-slate-200/60 shadow-xs">
+                                <button type="button" id="my-btn-filter-month" onclick="setMyCheckinFilterMode('month')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition">
+                                    Theo Tháng
+                                </button>
+                                <button type="button" id="my-btn-filter-week" onclick="setMyCheckinFilterMode('week')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                                    Theo Tuần
+                                </button>
+                            </div>
+
+                            <div id="my-month-control" class="flex items-center gap-2">
+                                <input type="month" id="my-checkin-month-input" onchange="renderCheckinTab()" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+
+                            <div id="my-week-control" class="hidden flex items-center gap-1.5">
+                                <button type="button" onclick="shiftMyCheckinWeek(-1)" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700">
+                                    <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <span id="my-week-label" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 text-xs font-bold">Tuần này</span>
+                                <button type="button" onclick="shiftMyCheckinWeek(1)" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700">
+                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 4 Thẻ Thống Kê Lương, Giờ Làm, Ca Làm & Đi Muộn của Cá Nhân -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200/80">
+                                <div class="text-[10px] font-bold uppercase text-emerald-700">Tổng lương</div>
+                                <div id="my-stat-salary" class="text-base sm:text-lg font-extrabold text-emerald-700 mt-0.5">0đ</div>
+                                <div id="my-stat-bonus" class="text-[10px] text-emerald-600 truncate">Sau 18h: +0đ</div>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200/70">
+                                <div class="text-[10px] font-bold uppercase text-blue-700">Tổng giờ làm</div>
+                                <div id="my-stat-hours" class="text-base sm:text-lg font-extrabold text-blue-900 mt-0.5">0.00h</div>
+                                <div id="my-stat-shifts" class="text-[10px] text-blue-600 truncate">0 ca làm</div>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200/70">
+                                <div class="text-[10px] font-bold uppercase text-rose-700">Đi muộn kỳ lọc</div>
+                                <div id="my-stat-late" class="text-base sm:text-lg font-extrabold text-rose-600 mt-0.5">0 phút</div>
+                                <div id="my-stat-week-late" class="text-[10px] text-rose-500 truncate">Tuần này: 0p</div>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                                <div class="text-[10px] font-bold uppercase text-slate-500">Đơn giá của bạn</div>
+                                <div id="my-stat-rate" class="text-xs font-extrabold text-slate-800 mt-1">25.000đ/h</div>
+                                <div id="my-stat-sun-rate" class="text-[10px] text-amber-600 font-semibold truncate">CN: 35.000đ/h</div>
+                            </div>
+                        </div>
+
+                        <!-- Biểu đồ dạng lịch chấm công cá nhân -->
+                        <div class="bg-slate-50/80 rounded-2xl p-4 border border-slate-200/80">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <div class="flex items-center gap-1.5">
+                                    <i data-lucide="calendar-days" class="w-4 h-4 text-blue-600"></i>
+                                    <span class="text-xs font-extrabold text-slate-800">Biểu Đồ Lịch Chấm Công Của Bạn</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-[10px] font-bold">
+                                    <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Full 2 ca</span>
+                                    <span class="inline-flex items-center gap-1 text-amber-700"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Nghỉ 1 ca</span>
+                                    <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Nghỉ 2 ca</span>
+                                    <button type="button" id="my-btn-clear-day" onclick="clearMyCalendarDay()" class="hidden px-2 py-0.5 rounded bg-slate-800 text-white text-[10px]">Tất cả ngày</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold text-slate-400 mb-1">
+                                <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div class="text-rose-500">CN</div>
+                            </div>
+                            <div id="my-calendar-grid" class="grid grid-cols-7 gap-1"></div>
+                        </div>
+
+                        <!-- Danh sách chi tiết các ca làm việc -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 id="my-records-list-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Chi tiết các ca đã chấm công</h3>
+                                <span id="my-records-count" class="text-[11px] font-bold text-blue-600">0 ca</span>
+                            </div>
+                            <div id="my-records-list" class="space-y-2.5 overflow-y-auto max-h-[260px] pr-1"></div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -815,6 +899,43 @@
     </div>
 
     <!-- =====================================================================
+         MODAL 4: ĐỔI MẬT KHẨU CÁ NHÂN (CHO TÀI KHOẢN NHÂN SỰ)
+    ====================================================================== -->
+    <div id="change-password-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900">Đổi Mật Khẩu Tài Khoản</h3>
+                </div>
+                <button onclick="closeChangePasswordModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form id="change-password-form" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu hiện tại *</label>
+                    <input type="password" id="cp-old-password" required placeholder="Nhập mật khẩu đang dùng..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu mới *</label>
+                    <input type="password" id="cp-new-password" required minlength="4" placeholder="Nhập mật khẩu mới (tối thiểu 4 ký tự)..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Xác nhận mật khẩu mới *</label>
+                    <input type="password" id="cp-confirm-password" required minlength="4" placeholder="Nhập lại mật khẩu mới..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Hủy</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">Cập Nhật Mật Khẩu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
          JAVASCRIPT LOGIC TOÀN DIỆN
     ====================================================================== -->
     <script>
@@ -864,6 +985,13 @@
 
         let detailModalState = {
             userId: null,
+            mode: 'month',
+            monthStr: '',
+            weekAnchorDate: new Date(),
+            selectedDayKey: null
+        };
+
+        let myCheckinState = {
             mode: 'month',
             monthStr: '',
             weekAnchorDate: new Date(),
@@ -1218,6 +1346,11 @@
 
             const reportFilter = document.getElementById('report-month-filter');
             if (reportFilter && !reportFilter.value) reportFilter.value = monthStr;
+
+            const myMonthFilter = document.getElementById('my-checkin-month-input');
+            if (myMonthFilter && !myMonthFilter.value) myMonthFilter.value = monthStr;
+            myCheckinState.monthStr = monthStr;
+            myCheckinState.selectedDayKey = null;
 
             buildNavigation();
             startLiveClock();
@@ -1594,6 +1727,93 @@
             }
         }
 
+        function setMyCheckinFilterMode(mode) {
+            myCheckinState.mode = mode;
+            myCheckinState.selectedDayKey = null;
+            const btnM = document.getElementById('my-btn-filter-month');
+            const btnW = document.getElementById('my-btn-filter-week');
+            const ctrlM = document.getElementById('my-month-control');
+            const ctrlW = document.getElementById('my-week-control');
+
+            if (mode === 'month') {
+                btnM.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition';
+                btnW.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                ctrlM.classList.remove('hidden');
+                ctrlW.classList.add('hidden');
+            } else {
+                btnW.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition';
+                btnM.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                ctrlW.classList.remove('hidden');
+                ctrlM.classList.add('hidden');
+            }
+            renderCheckinTab();
+        }
+
+        function shiftMyCheckinWeek(deltaWeeks) {
+            const d = new Date(myCheckinState.weekAnchorDate);
+            d.setDate(d.getDate() + deltaWeeks * 7);
+            myCheckinState.weekAnchorDate = d;
+            myCheckinState.selectedDayKey = null;
+            renderCheckinTab();
+        }
+
+        function selectMyCalendarDay(dayKey) {
+            myCheckinState.selectedDayKey = (myCheckinState.selectedDayKey === dayKey) ? null : dayKey;
+            renderCheckinTab();
+        }
+
+        function clearMyCalendarDay() {
+            myCheckinState.selectedDayKey = null;
+            renderCheckinTab();
+        }
+
+        function openChangePasswordModal() {
+            if (!currentUser) return;
+            document.getElementById('change-password-form').reset();
+            const modal = document.getElementById('change-password-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeChangePasswordModal() {
+            const modal = document.getElementById('change-password-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('change-password-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const oldPwd = document.getElementById('cp-old-password').value.trim();
+            const newPwd = document.getElementById('cp-new-password').value.trim();
+            const confirmPwd = document.getElementById('cp-confirm-password').value.trim();
+
+            if (oldPwd !== currentUser.password) {
+                showToast('Mật khẩu hiện tại không chính xác!', 'error');
+                return;
+            }
+            if (newPwd.length < 4) {
+                showToast('Mật khẩu mới phải có ít nhất 4 ký tự!', 'error');
+                return;
+            }
+            if (newPwd !== confirmPwd) {
+                showToast('Xác nhận mật khẩu mới chưa khớp!', 'error');
+                return;
+            }
+
+            try {
+                await firestore.collection('users').doc(currentUser.id).update({
+                    password: newPwd
+                });
+                currentUser.password = newPwd;
+                closeChangePasswordModal();
+                showToast('Đã đổi mật khẩu thành công!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi khi cập nhật mật khẩu, vui lòng thử lại!', 'error');
+            }
+        });
+
         function renderCheckinTab() {
             if (!currentUser) return;
             const activeRec = getActiveWorkingRecord();
@@ -1613,37 +1833,166 @@
 
             updateShiftSelectorAvailability(new Date());
 
-            // Tính tổng giờ tháng này của cá nhân
             const now = new Date();
-            const myRecords = deduplicateShiftRecords(db.records.filter(r => r.userId === currentUser.id))
+            const todayEndMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
+            const allMyRecords = deduplicateShiftRecords(db.records.filter(r => r.userId === currentUser.id))
                 .sort((a, b) => b.checkIn - a.checkIn);
 
-            let monthHours = 0;
-            myRecords.forEach(r => {
+            // Tính tổng giờ tháng hiện tại cho badge góc trên
+            let curMonthHours = 0;
+            allMyRecords.forEach(r => {
                 const d = new Date(r.checkIn);
                 if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && r.status === 'completed') {
-                    monthHours += calculateRecordStats(r, currentUser).totalHours;
+                    curMonthHours += calculateRecordStats(r, currentUser).totalHours;
+                }
+            });
+            document.getElementById('my-month-hours-badge').textContent = `Tháng này: ${curMonthHours.toFixed(2)}h`;
+
+            // Xác định khung thời gian kỳ lọc (Theo Tháng hoặc Theo Tuần)
+            const monthInput = document.getElementById('my-checkin-month-input');
+            const defaultMonthStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+            if (monthInput && !monthInput.value) monthInput.value = myCheckinState.monthStr || defaultMonthStr;
+
+            let periodDays = [];
+            let periodStartMs = 0;
+            let periodEndMs = 0;
+            let leadingEmptyCells = 0;
+
+            if (myCheckinState.mode === 'month') {
+                const mVal = monthInput?.value || defaultMonthStr;
+                myCheckinState.monthStr = mVal;
+                const [y, m] = mVal.split('-').map(Number);
+                const firstDay = new Date(y, m - 1, 1, 0, 0, 0, 0);
+                const lastDay = new Date(y, m, 0, 23, 59, 59, 999);
+                periodStartMs = firstDay.getTime();
+                periodEndMs = lastDay.getTime();
+                const dow = firstDay.getDay();
+                leadingEmptyCells = dow === 0 ? 6 : dow - 1;
+                for (let d = 1; d <= lastDay.getDate(); d++) {
+                    periodDays.push(new Date(y, m - 1, d));
+                }
+            } else {
+                const wb = getWeekBounds(myCheckinState.weekAnchorDate);
+                periodStartMs = wb.startMs;
+                periodEndMs = wb.endMs;
+                periodDays = wb.days;
+                leadingEmptyCells = 0;
+                const weekLbl = document.getElementById('my-week-label');
+                if (weekLbl) weekLbl.textContent = wb.label;
+            }
+
+            const periodRecords = allMyRecords.filter(r => r.checkIn >= periodStartMs && r.checkIn <= periodEndMs);
+            const curWeekBounds = getWeekBounds(now);
+            const weekLateTotal = allMyRecords
+                .filter(r => r.checkIn >= curWeekBounds.startMs && r.checkIn <= curWeekBounds.endMs)
+                .reduce((s, r) => s + calculateLateMinutes(r.checkIn), 0);
+
+            let periodSalary = 0;
+            let periodBonus = 0;
+            let periodHours = 0;
+            let periodLate = 0;
+
+            periodRecords.forEach(r => {
+                periodLate += calculateLateMinutes(r.checkIn);
+                if (r.status === 'completed') {
+                    const st = calculateRecordStats(r, currentUser);
+                    periodSalary += st.totalPay;
+                    periodBonus += st.eveningBonus;
+                    periodHours += st.totalHours;
                 }
             });
 
-            document.getElementById('my-month-hours-badge').textContent = `Tháng này: ${monthHours.toFixed(2)}h`;
+            document.getElementById('my-stat-salary').textContent = formatCurrency(periodSalary);
+            document.getElementById('my-stat-bonus').textContent = `Sau 18h: +${formatCurrency(periodBonus)}`;
+            document.getElementById('my-stat-hours').textContent = `${periodHours.toFixed(2)}h`;
+            document.getElementById('my-stat-shifts').textContent = `${periodRecords.length} ca đã làm`;
+            document.getElementById('my-stat-late').textContent = `${periodLate} phút`;
+            document.getElementById('my-stat-week-late').textContent = `Tuần này: ${weekLateTotal}p`;
+            document.getElementById('my-stat-rate').textContent = `${formatCurrency(currentUser.weekdayRate)}/h`;
+            document.getElementById('my-stat-sun-rate').textContent = `CN: ${formatCurrency(currentUser.sundayRate)}/h`;
+
+            // Vẽ biểu đồ dạng lịch chấm công của nhân viên
+            const recordsByDay = {};
+            periodRecords.forEach(r => {
+                const k = toDateKey(r.checkIn);
+                if (!recordsByDay[k]) recordsByDay[k] = [];
+                recordsByDay[k].push(r);
+            });
+
+            let calHtml = '';
+            for (let i = 0; i < leadingEmptyCells; i++) {
+                calHtml += `<div class="h-10 rounded-xl bg-transparent"></div>`;
+            }
+
+            periodDays.forEach(dayObj => {
+                const k = toDateKey(dayObj);
+                const count = (recordsByDay[k] || []).length;
+                const isFuture = dayObj.getTime() > todayEndMs;
+                const isSelected = myCheckinState.selectedDayKey === k;
+
+                let cls = '';
+                let subTxt = '';
+                if (count >= 2) {
+                    cls = 'bg-emerald-500 text-white border-emerald-600 hover:bg-emerald-600';
+                    subTxt = `${count} ca`;
+                } else if (count === 1) {
+                    cls = 'bg-amber-400 text-slate-900 border-amber-500 hover:bg-amber-500';
+                    subTxt = '1 ca';
+                } else if (!isFuture) {
+                    cls = 'bg-rose-500 text-white border-rose-600 hover:bg-rose-600';
+                    subTxt = 'Nghỉ';
+                } else {
+                    cls = 'bg-white text-slate-400 border-slate-200 hover:bg-slate-100';
+                    subTxt = '--';
+                }
+
+                const ringCls = isSelected ? 'ring-2 ring-offset-1 ring-blue-600 scale-105 z-10' : '';
+                calHtml += `
+                    <button type="button" onclick="selectMyCalendarDay('${k}')" title="${formatDateVN(dayObj)} (${subTxt})"
+                        class="h-10 rounded-xl border flex flex-col items-center justify-center transition ${cls} ${ringCls}">
+                        <span class="text-[11px] font-extrabold leading-none">${dayObj.getDate()}</span>
+                        <span class="text-[8px] font-bold mt-0.5 opacity-90 leading-none">${subTxt}</span>
+                    </button>
+                `;
+            });
+
+            const calGrid = document.getElementById('my-calendar-grid');
+            if (calGrid) calGrid.innerHTML = calHtml;
+
+            // Lọc danh sách chi tiết bên dưới theo ngày được bấm trên lịch (nếu có)
+            const clearBtn = document.getElementById('my-btn-clear-day');
+            const titleEl = document.getElementById('my-records-list-title');
+            let displayRecords = periodRecords;
+
+            if (myCheckinState.selectedDayKey) {
+                if (clearBtn) clearBtn.classList.remove('hidden');
+                const [sy, sm, sd] = myCheckinState.selectedDayKey.split('-');
+                if (titleEl) titleEl.textContent = `Chi tiết ca làm ngày ${sd}/${sm}/${sy}`;
+                displayRecords = periodRecords.filter(r => toDateKey(r.checkIn) === myCheckinState.selectedDayKey);
+            } else {
+                if (clearBtn) clearBtn.classList.add('hidden');
+                if (titleEl) titleEl.textContent = myCheckinState.mode === 'month' ? 'Chi tiết các ca trong tháng' : 'Chi tiết các ca trong tuần';
+            }
+
+            const countEl = document.getElementById('my-records-count');
+            if (countEl) countEl.textContent = `${displayRecords.length} ca`;
 
             const listEl = document.getElementById('my-records-list');
-            if (myRecords.length === 0) {
-                listEl.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">Bạn chưa có lịch sử chấm công nào.</div>`;
+            if (displayRecords.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">Không có ca chấm công nào trong khoảng thời gian này.</div>`;
                 return;
             }
 
-            listEl.innerHTML = myRecords.slice(0, 20).map(r => {
+            listEl.innerHTML = displayRecords.map(r => {
                 const late = calculateLateMinutes(r.checkIn);
                 const stats = calculateRecordStats(r, currentUser);
                 const shiftText = r.shift === 'afternoon' ? 'Ca Chiều' : 'Ca Sáng';
                 const statusBadge = r.status === 'working'
                     ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">Đang làm việc</span>`
-                    : `<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">${stats.totalHours.toFixed(2)}h • ${formatCurrency(stats.totalPay)}</span>`;
+                    : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">${stats.totalHours.toFixed(2)}h • ${formatCurrency(stats.totalPay)}</span>`;
 
                 return `
-                    <div class="p-3.5 rounded-2xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
+                    <div class="p-3 rounded-2xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
                         <div>
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-extrabold text-slate-900">${formatDateVN(r.checkIn)}</span>
@@ -1659,6 +2008,8 @@
                     </div>
                 `;
             }).join('');
+
+            lucide.createIcons();
         }
 
         // =================================================================
