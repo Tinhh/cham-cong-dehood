@@ -13,6 +13,7 @@
     <!-- Firebase SDK v9 Compat -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -498,7 +499,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu *</label>
-                                    <input type="text" id="new-user-password" required value="123456" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <input type="text" id="new-user-password" required minlength="6" value="" placeholder="Ít nhất 6 ký tự" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 gap-3">
@@ -869,11 +870,11 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">Tên đăng nhập *</label>
-                        <input type="text" id="edit-user-username" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono">
+                        <input type="text" id="edit-user-username" readonly title="Tên đăng nhập gắn với tài khoản, đổi trong DehoodControl" class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono text-slate-500 cursor-not-allowed">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu *</label>
-                        <input type="text" id="edit-user-password" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu</label>
+                        <div class="px-3.5 py-2.5 bg-slate-50 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">Được bảo mật, không hiển thị. Nhân viên tự đổi trong app; quên mật khẩu thì quản lý đặt lại trong DehoodControl.</div>
                     </div>
                 </div>
                 <div class="grid grid-cols-3 gap-3 pt-1">
@@ -956,6 +957,26 @@
             firebase.initializeApp(firebaseConfig);
         }
         const firestore = firebase.firestore();
+        const auth = firebase.auth();
+        // V2 bao mat: dang nhap bang Firebase Authentication. Ten dang nhap -> email noi bo (khong gui thu).
+        const EMAIL_DOMAIN = 'chamcong.dehood.vn';
+        const WEB_VERSION = 'v2-bao-mat-20261221';
+        function emailFor(username) {
+            const local = String(username || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9._-]/g, '');
+            return local ? local + '@' + EMAIL_DOMAIN : '';
+        }
+        function isManagerUser(u) {
+            const p = (u && u.permissions) || {};
+            return Boolean(u && (u.isOwner || p.canViewDaily || p.canViewReportExport || p.canManageUsers || p.canManageSettings));
+        }
+        function friendlyError(err, fallback) {
+            const c = (err && (err.code || '')) || '';
+            if (c.includes('permission-denied')) return 'Không có quyền thực hiện thao tác này (hoặc giờ điện thoại bị lệch — hãy bật Giờ tự động).';
+            if (c.includes('unavailable') || c.includes('network')) return 'Mất kết nối mạng, vui lòng thử lại!';
+            return fallback;
+        }
+        let lastGeo = null;
+        let secondaryApp = null;
 
         const SESSION_KEY = 'dehood_session_uid';
         const AUTO_USER_KEY = 'dehood_auto_user';
@@ -1135,7 +1156,7 @@
             return {
                 id,
                 username: data.username || id,
-                password: String(data.password || '123456'),
+                disabled: data.disabled === true,
                 name: data.name || data.fullName || data.username || 'Nhân viên',
                 roleTitle: data.roleTitle || (isOwner ? 'Chủ Cửa Hàng' : 'Nhân viên'),
                 role: data.role || (isOwner ? 'admin' : 'staff'),
@@ -1190,105 +1211,93 @@
             }
         }
 
-        async function initFirestoreSync() {
-            try {
-                // 1. Lắng nghe danh sách nhân sự (users)
-                firestore.collection('users').onSnapshot(async (snapshot) => {
-                    if (snapshot.empty) {
-                        const defaultAdmin = {
-                            id: 'u_admin',
-                            username: 'admin',
-                            password: '123456',
-                            name: 'Quản Lý (Chủ)',
-                            roleTitle: 'Chủ Cửa Hàng',
-                            role: 'admin',
-                            isOwner: true,
-                            weekdayRate: 50000,
-                            sundayRate: 70000,
-                            standardShifts: 26,
-                            permissions: {
-                                canCheckInOut: true,
-                                canViewDaily: true,
-                                canViewReportExport: true,
-                                canManageUsers: true,
-                                canManageSettings: true
-                            }
-                        };
-                        await firestore.collection('users').doc('u_admin').set(defaultAdmin);
-                        return;
-                    }
+        // =================================================================
+        // 3. DANG NHAP FIREBASE AUTH + DONG BO THEO QUYEN
+        //    Nhan vien chi tai luot cham cong cua chinh minh; quan ly tai toan bo.
+        // =================================================================
+        let baseUnsubs = [];
+        let dataUnsubs = [];
+        let dataMode = '';
+        function stopData() { dataUnsubs.forEach(f => { try { f(); } catch (e) { } }); dataUnsubs = []; dataMode = ''; }
+        function stopAllSync() { stopData(); baseUnsubs.forEach(f => { try { f(); } catch (e) { } }); baseUnsubs = []; }
 
-                    db.users = snapshot.docs.map(doc => normalizeUserRecord(doc.id, doc.data()));
-                    isCloudReady = true;
-                    updateCloudBadge('connected', 'Đã kết nối máy chủ Dehood Cloud');
+        function mapRecord(doc) {
+            const d = doc.data();
+            return { id: doc.id, ...d, checkIn: Number(d.checkIn || 0), checkOut: d.checkOut ? Number(d.checkOut) : null };
+        }
 
-                    // Tự động đăng nhập khi vừa mở lại app
-                    const savedUsername = localStorage.getItem(AUTO_USER_KEY);
-                    const savedUid = localStorage.getItem(SESSION_KEY);
-                    if ((savedUsername || savedUid) && !currentUser) {
-                        const foundUser = db.users.find(u =>
-                            (savedUsername && u.username.toLowerCase() === savedUsername.toLowerCase()) ||
-                            (savedUid && u.id === savedUid)
-                        );
-                        if (foundUser) {
-                            enterAppSession(foundUser, true);
-                        }
-                    } else if (currentUser) {
-                        const refreshed = db.users.find(u => u.id === currentUser.id);
-                        if (refreshed) {
-                            currentUser = refreshed;
-                            buildNavigation();
-                        }
-                    }
-
+        function subscribeData() {
+            const mode = isManagerUser(currentUser) ? 'manager' : 'self';
+            if (mode === dataMode) return;
+            stopData();
+            dataMode = mode;
+            if (mode === 'manager') {
+                dataUnsubs.push(firestore.collection('users').onSnapshot(snap => {
+                    db.users = snap.docs.map(d => normalizeUserRecord(d.id, d.data())).filter(u => !u.disabled);
                     refreshCurrentView();
-                }, (err) => {
-                    console.error('Users snapshot error:', err);
-                    updateCloudBadge('error', 'Lỗi kết nối Cloud (kiểm tra mạng)');
-                });
-
-                // 2. Lắng nghe cấu hình hệ thống (settings)
-                firestore.collection('settings').doc('global').onSnapshot((doc) => {
-                    if (doc.exists) {
-                        const data = doc.data() || {};
-                        let locs = Array.isArray(data.locations) ? data.locations : [];
-                        if (locs.length === 0 && data.gpsLat && data.gpsLng) {
-                            locs = [{
-                                id: 'loc_default',
-                                name: 'Cơ sở chính',
-                                lat: String(data.gpsLat),
-                                lng: String(data.gpsLng),
-                                radius: Number(data.gpsRadius || 150)
-                            }];
-                        }
-                        db.settings = {
-                            ...db.settings,
-                            ...data,
-                            locations: locs,
-                            overtimeRate: Number(data.overtimeRate ?? 10000)
-                        };
-                    }
-                    if (activeTab === 'settings') renderSettingsTab();
-                    if (activeTab === 'report') renderReportTab();
-                });
-
-                // 3. Lắng nghe lịch sử chấm công (records)
-                firestore.collection('records').onSnapshot((snapshot) => {
-                    db.records = snapshot.docs.map(doc => {
-                        const d = doc.data();
-                        return {
-                            id: doc.id,
-                            ...d,
-                            checkIn: Number(d.checkIn || 0),
-                            checkOut: d.checkOut ? Number(d.checkOut) : null
-                        };
-                    });
+                }, err => console.error('users', err)));
+                dataUnsubs.push(firestore.collection('records').onSnapshot(snap => {
+                    db.records = snap.docs.map(mapRecord);
                     refreshCurrentView();
-                });
-            } catch (err) {
-                console.error('Firebase Init Error:', err);
-                updateCloudBadge('error', 'Không thể khởi tạo máy chủ Cloud');
+                }, err => console.error('records', err)));
+            } else {
+                db.users = currentUser ? [currentUser] : [];
+                dataUnsubs.push(firestore.collection('records').where('userId', '==', currentUser.id).onSnapshot(snap => {
+                    db.records = snap.docs.map(mapRecord);
+                    refreshCurrentView();
+                }, err => console.error('records', err)));
             }
+        }
+
+        function startSessionSync(uid) {
+            stopAllSync();
+            // Ho so cua chinh minh (quyen, luong). Bi khoa/xoa -> dang xuat ngay.
+            baseUnsubs.push(firestore.collection('users').doc(uid).onSnapshot(doc => {
+                if (!doc.exists || (doc.data() || {}).disabled === true) {
+                    showToast('Tài khoản đã bị khóa hoặc chưa được cấp hồ sơ. Liên hệ quản lý.', 'error');
+                    auth.signOut();
+                    return;
+                }
+                const me = normalizeUserRecord(doc.id, doc.data());
+                const first = !currentUser;
+                currentUser = me;
+                if (!isManagerUser(me)) db.users = [me];
+                else { const i = db.users.findIndex(u => u.id === me.id); if (i >= 0) db.users[i] = me; }
+                isCloudReady = true;
+                updateCloudBadge('connected', 'Đã kết nối máy chủ Dehood Cloud');
+                if (first) enterAppSession(me, false); else buildNavigation();
+                subscribeData();
+                refreshCurrentView();
+            }, err => {
+                console.error('me', err);
+                updateCloudBadge('error', 'Không tải được hồ sơ (kiểm tra mạng)');
+            }));
+            baseUnsubs.push(firestore.collection('settings').doc('global').onSnapshot((doc) => {
+                if (doc.exists) {
+                    const data = doc.data() || {};
+                    let locs = Array.isArray(data.locations) ? data.locations : [];
+                    if (locs.length === 0 && data.gpsLat && data.gpsLng) {
+                        locs = [{ id: 'loc_default', name: 'Cơ sở chính', lat: String(data.gpsLat), lng: String(data.gpsLng), radius: Number(data.gpsRadius || 150) }];
+                    }
+                    db.settings = { ...db.settings, ...data, locations: locs, overtimeRate: Number(data.overtimeRate ?? 10000) };
+                }
+                if (activeTab === 'settings') renderSettingsTab();
+                if (activeTab === 'report') renderReportTab();
+            }, err => console.error('settings', err)));
+        }
+
+        function initAuth() {
+            auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => { });
+            auth.onAuthStateChanged(user => {
+                if (user) {
+                    startSessionSync(user.uid);
+                } else {
+                    stopAllSync();
+                    isCloudReady = true;
+                    updateCloudBadge('connected', 'Sẵn sàng đăng nhập');
+                    if (currentUser) showLoginScreen();
+                }
+            });
         }
 
         function refreshCurrentView() {
@@ -1309,26 +1318,29 @@
         document.getElementById('login-form').addEventListener('submit', async function (e) {
             e.preventDefault();
             const u = document.getElementById('login-username').value.trim();
-            const p = document.getElementById('login-password').value.trim();
-
-            if (!isCloudReady) {
-                showToast('Đang kết nối dữ liệu đám mây, vui lòng thử lại sau 1 giây...', 'warning');
-                return;
-            }
-
-            const found = db.users.find(user => user.username.toLowerCase() === u.toLowerCase() && user.password === p);
-            if (!found) {
-                showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
-                return;
-            }
-
-            enterAppSession(found, false);
+            const p = document.getElementById('login-password').value;
+            const email = emailFor(u);
+            if (!email) { showToast('Vui lòng nhập tên đăng nhập!', 'error'); return; }
+            const btn = e.submitter || document.querySelector('#login-form button[type=submit]');
+            if (btn) btn.disabled = true;
+            try {
+                if (p === '123456' || p.length < 6) sessionStorage.setItem('dehood_weak_pw', '1'); else sessionStorage.removeItem('dehood_weak_pw');
+                await auth.signInWithEmailAndPassword(email, p);
+            } catch (err) {
+                sessionStorage.removeItem('dehood_weak_pw');
+                const c = err && err.code || '';
+                let msg = 'Sai tên đăng nhập hoặc mật khẩu!';
+                if (c.includes('too-many-requests')) msg = 'Đăng nhập sai quá nhiều lần. Đợi vài phút rồi thử lại.';
+                else if (c.includes('user-disabled')) msg = 'Tài khoản đã bị khóa. Liên hệ quản lý.';
+                else if (c.includes('network')) msg = 'Mất kết nối mạng, vui lòng thử lại!';
+                showToast(msg, 'error');
+            } finally { if (btn) btn.disabled = false; }
         });
 
         function enterAppSession(user, isSilent = false) {
             currentUser = user;
-            localStorage.setItem(AUTO_USER_KEY, currentUser.username);
-            localStorage.setItem(SESSION_KEY, user.id);
+            localStorage.removeItem(AUTO_USER_KEY);
+            localStorage.removeItem(SESSION_KEY);
 
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('hidden');
@@ -1364,11 +1376,26 @@
                 showToast(`Xin chào, ${currentUser.name}!`, 'success');
             }
             lucide.createIcons();
+            if (sessionStorage.getItem('dehood_weak_pw') === '1') {
+                sessionStorage.removeItem('dehood_weak_pw');
+                setTimeout(() => { showToast('Bạn đang dùng mật khẩu mặc định/yếu — hãy đổi mật khẩu ngay!', 'warning'); openChangePasswordModal(); }, 600);
+            }
+        }
+
+        function showLoginScreen() {
+            currentUser = null;
+            db.users = []; db.records = [];
+            if (clockInterval) clearInterval(clockInterval);
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
         }
 
         function logout() {
             localStorage.removeItem(AUTO_USER_KEY);
             localStorage.removeItem(SESSION_KEY);
+            stopAllSync();
+            auth.signOut().catch(() => { });
             currentUser = null;
             if (clockInterval) clearInterval(clockInterval);
             document.getElementById('app-shell').classList.add('hidden');
@@ -1581,6 +1608,7 @@
 
         async function verifyCheckinMethod() {
             lastMatchedLocationName = '';
+            lastGeo = null;
             if (selectedMethod === 'QR') {
                 const inputVal = (document.getElementById('qr-code-input')?.value || '').trim();
                 const expected = (db.settings.qrSecret || '').trim();
@@ -1622,6 +1650,7 @@
                     (pos) => {
                         const uLat = pos.coords.latitude;
                         const uLng = pos.coords.longitude;
+                        lastGeo = { lat: Math.round(uLat * 1e6) / 1e6, lng: Math.round(uLng * 1e6) / 1e6, acc: Math.round(pos.coords.accuracy || 0) };
                         let bestLoc = null;
                         let minDist = Infinity;
 
@@ -1675,10 +1704,9 @@
                 const todayKey = toDateKey(nowObj);
 
                 if (activeRec) {
-                    await firestore.collection('records').doc(activeRec.id).update({
-                        checkOut: nowMs,
-                        status: 'completed'
-                    });
+                    const outData = { checkOut: nowMs, status: 'completed' };
+                    if (lastGeo) outData.geoOut = lastGeo;
+                    await firestore.collection('records').doc(activeRec.id).update(outData);
                     showToast(`Đã Check-out thành công lúc ${formatTime(nowMs)}!`, 'success');
                 } else {
                     // 1. Chặn tuyệt đối Check-in Ca Sáng khi đã quá 12:00 trưa
@@ -1702,7 +1730,7 @@
                     // 3. Dùng ID cố định theo userId + ngày + ca để Firestore tự chống ghi đè trùng lặp
                     const fixedShiftId = `rec_${todayKey}_${selectedShift}_${currentUser.id}`;
                     const methodLabel = lastMatchedLocationName ? `GPS • ${lastMatchedLocationName}` : selectedMethod;
-                    await firestore.collection('records').doc(fixedShiftId).set({
+                    const inData = {
                         id: fixedShiftId,
                         userId: currentUser.id,
                         userName: currentUser.name,
@@ -1712,13 +1740,15 @@
                         checkIn: nowMs,
                         checkOut: null,
                         status: 'working'
-                    });
+                    };
+                    if (lastGeo) inData.geo = lastGeo;
+                    await firestore.collection('records').doc(fixedShiftId).set(inData);
                     const locSuffix = lastMatchedLocationName ? ` tại ${lastMatchedLocationName}` : '';
                     showToast(`Đã Check-in ${selectedShift === 'morning' ? 'Ca Sáng' : 'Ca Chiều'}${locSuffix} lúc ${formatTime(nowMs)}!`, 'success');
                 }
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi đồng bộ dữ liệu chấm công!', 'error');
+                showToast(friendlyError(err, 'Lỗi đồng bộ dữ liệu chấm công!'), 'error');
             } finally {
                 isCheckinProcessing = false;
                 if (btn) btn.disabled = false;
@@ -1788,12 +1818,8 @@
             const newPwd = document.getElementById('cp-new-password').value.trim();
             const confirmPwd = document.getElementById('cp-confirm-password').value.trim();
 
-            if (oldPwd !== currentUser.password) {
-                showToast('Mật khẩu hiện tại không chính xác!', 'error');
-                return;
-            }
-            if (newPwd.length < 4) {
-                showToast('Mật khẩu mới phải có ít nhất 4 ký tự!', 'error');
+            if (newPwd.length < 6) {
+                showToast('Mật khẩu mới phải có ít nhất 6 ký tự!', 'error');
                 return;
             }
             if (newPwd !== confirmPwd) {
@@ -1802,15 +1828,20 @@
             }
 
             try {
-                await firestore.collection('users').doc(currentUser.id).update({
-                    password: newPwd
-                });
-                currentUser.password = newPwd;
+                const user = auth.currentUser;
+                if (!user) throw new Error('not-signed-in');
+                const cred = firebase.auth.EmailAuthProvider.credential(user.email, oldPwd);
+                await user.reauthenticateWithCredential(cred);
+                await user.updatePassword(newPwd);
                 closeChangePasswordModal();
                 showToast('Đã đổi mật khẩu thành công!', 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi khi cập nhật mật khẩu, vui lòng thử lại!', 'error');
+                const c = err && err.code || '';
+                if (c.includes('wrong-password') || c.includes('invalid-credential') || c.includes('invalid-login')) showToast('Mật khẩu hiện tại không chính xác!', 'error');
+                else if (c.includes('weak-password')) showToast('Mật khẩu mới quá yếu (tối thiểu 6 ký tự)!', 'error');
+                else if (c.includes('too-many-requests')) showToast('Thử quá nhiều lần, đợi vài phút!', 'error');
+                else showToast('Lỗi khi đổi mật khẩu, vui lòng thử lại!', 'error');
             }
         });
 
@@ -2184,7 +2215,7 @@
                 closeManualRecordModal();
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi khi lưu dữ liệu chấm công!', 'error');
+                showToast(friendlyError(err, 'Lỗi khi lưu dữ liệu chấm công!'), 'error');
             }
         });
 
@@ -2196,7 +2227,7 @@
                 showToast('Đã xóa bản ghi chấm công', 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Không thể xóa bản ghi!', 'error');
+                showToast(friendlyError(err, 'Không thể xóa bản ghi!'), 'error');
             }
         }
 
@@ -2705,10 +2736,10 @@
                     </div>
 
                     <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                        <span class="text-xs text-slate-400 font-mono">MK: ${u.password}</span>
+                        <span class="text-xs text-slate-400 font-mono">Đăng nhập: @${u.username}</span>
                         <div class="flex items-center gap-1.5">
                             <button onclick="openUserEditModal('${u.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-600 text-xs font-bold transition">
-                                Sửa lương & MK
+                                Sửa thông tin & lương
                             </button>
                             ${!u.isOwner ? `
                                 <button onclick="deleteUserAccount('${u.id}')" title="Xóa tài khoản" class="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition">
@@ -2730,7 +2761,6 @@
             document.getElementById('edit-user-name').value = u.name;
             document.getElementById('edit-user-roletitle').value = u.roleTitle || 'Nhân viên';
             document.getElementById('edit-user-username').value = u.username;
-            document.getElementById('edit-user-password').value = u.password;
             document.getElementById('edit-user-weekday').value = u.weekdayRate;
             document.getElementById('edit-user-sunday').value = u.sundayRate;
             document.getElementById('edit-user-shifts').value = u.standardShifts || 26;
@@ -2751,8 +2781,6 @@
             const id = document.getElementById('edit-user-id').value;
             const name = document.getElementById('edit-user-name').value.trim();
             const roleTitle = document.getElementById('edit-user-roletitle').value.trim();
-            const username = document.getElementById('edit-user-username').value.trim();
-            const password = document.getElementById('edit-user-password').value.trim();
             const weekdayRate = Number(document.getElementById('edit-user-weekday').value || 25000);
             const sundayRate = Number(document.getElementById('edit-user-sunday').value || 35000);
             const standardShifts = Number(document.getElementById('edit-user-shifts').value || 26);
@@ -2761,8 +2789,6 @@
                 await firestore.collection('users').doc(id).update({
                     name,
                     roleTitle,
-                    username,
-                    password,
                     weekdayRate,
                     sundayRate,
                     standardShifts
@@ -2771,21 +2797,21 @@
                 showToast('Đã cập nhật thông tin & mức lương nhân sự!', 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi khi cập nhật nhân sự!', 'error');
+                showToast(friendlyError(err, 'Lỗi khi cập nhật nhân sự!'), 'error');
             }
         });
 
         async function deleteUserAccount(userId) {
             const u = db.users.find(x => x.id === userId);
             if (!u || u.isOwner) return;
-            const ok = await showConfirmModal('Xóa tài khoản nhân viên', `Bạn có chắc chắn muốn xóa tài khoản "${u.name}" (@${u.username})?`);
+            const ok = await showConfirmModal('Khóa & ẩn tài khoản nhân viên', `Khóa tài khoản "${u.name}" (@${u.username})? Nhân viên sẽ không đăng nhập/chấm công được nữa; lịch sử chấm công vẫn giữ. Xóa hẳn trong DehoodControl.`);
             if (!ok) return;
             try {
-                await firestore.collection('users').doc(userId).delete();
-                showToast(`Đã xóa tài khoản ${u.name}`, 'success');
+                await firestore.collection('users').doc(userId).update({ disabled: true, disabledAt: Date.now() });
+                showToast(`Đã khóa tài khoản ${u.name}`, 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi khi xóa tài khoản!', 'error');
+                showToast(friendlyError(err, 'Lỗi khi khóa tài khoản!'), 'error');
             }
         }
 
@@ -2802,17 +2828,35 @@
             const weekdayRate = Number(document.getElementById('new-user-weekday').value || 25000);
             const sundayRate = Number(document.getElementById('new-user-sunday').value || 35000);
 
-            if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+            const email = emailFor(username);
+            if (!email || !/^[A-Za-z0-9._-]+$/.test(username)) {
+                showToast('Tên đăng nhập chỉ dùng chữ không dấu, số, dấu chấm/gạch (không khoảng trắng)!', 'error');
+                return;
+            }
+            if (db.users.some(u => emailFor(u.username) === email)) {
                 showToast('Tên đăng nhập này đã tồn tại!', 'error');
                 return;
             }
-
-            const newId = 'u_' + Date.now();
+            if (password.length < 6) {
+                showToast('Mật khẩu phải có ít nhất 6 ký tự!', 'error');
+                return;
+            }
+            let newId;
+            try {
+                if (!secondaryApp) secondaryApp = firebase.initializeApp(firebaseConfig, 'tao-tai-khoan');
+                const cred = await secondaryApp.auth().createUserWithEmailAndPassword(email, password);
+                newId = cred.user.uid;
+                await secondaryApp.auth().signOut();
+            } catch (err) {
+                console.error(err);
+                const c = err && err.code || '';
+                showToast(c.includes('email-already-in-use') ? 'Tên đăng nhập này đã có tài khoản (có thể đang bị khóa) — mở lại trong DehoodControl.' : c.includes('weak-password') ? 'Mật khẩu quá yếu (tối thiểu 6 ký tự)!' : 'Không tạo được tài khoản đăng nhập!', 'error');
+                return;
+            }
             const newUser = {
                 id: newId,
                 name,
                 username,
-                password,
                 roleTitle,
                 role: 'staff',
                 isOwner: false,
@@ -2831,7 +2875,7 @@
             try {
                 await firestore.collection('users').doc(newId).set(newUser);
                 document.getElementById('create-user-form').reset();
-                document.getElementById('new-user-password').value = '123456';
+                document.getElementById('new-user-password').value = '';
                 document.getElementById('new-user-roletitle').value = 'Nhân viên';
                 document.getElementById('new-user-shifts').value = 26;
                 document.getElementById('new-user-weekday').value = 25000;
@@ -2839,7 +2883,7 @@
                 showToast(`Đã tạo tài khoản cho ${name}!`, 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi khi tạo tài khoản mới!', 'error');
+                showToast(friendlyError(err, 'Đã tạo tài khoản đăng nhập nhưng lỗi khi lưu hồ sơ — mở DehoodControl > Nhân sự để hoàn tất.'), 'error');
             }
         });
 
@@ -2962,7 +3006,7 @@
                 showToast('Đã lưu cấu hình hệ thống lên Cloud!', 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi khi lưu cấu hình!', 'error');
+                showToast(friendlyError(err, 'Lỗi khi lưu cấu hình!'), 'error');
             }
         });
 
@@ -2982,7 +3026,7 @@
                 showToast(`Đã cập nhật quyền cho ${u.name}`, 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Lỗi cập nhật phân quyền!', 'error');
+                showToast(friendlyError(err, 'Lỗi cập nhật phân quyền!'), 'error');
             }
         }
 
@@ -3034,7 +3078,7 @@
         // =================================================================
         window.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
-            initFirestoreSync();
+            initAuth();
         });
     </script>
 </body>
