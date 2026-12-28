@@ -1121,6 +1121,36 @@
             return actualMins > thresholdMins ? (actualMins - thresholdMins) : 0;
         }
 
+        // Hạn chót Check-out của một ca: 05:00 sáng hôm sau (chừa cho ca tối làm qua nửa đêm)
+        function getCheckoutDeadlineMs(checkInMs) {
+            const d = new Date(checkInMs);
+            return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 5, 0, 0, 0).getTime();
+        }
+
+        // Ca chưa Check-out mà đã quá hạn -> quên Check-out, chờ quản lý nhập giờ ra
+        function isForgottenCheckout(rec, nowMs = Date.now()) {
+            return Boolean(rec && rec.checkIn && rec.status === 'working' && nowMs >= getCheckoutDeadlineMs(rec.checkIn));
+        }
+
+        // Ca đã lưu nhưng giờ ra quá hạn (bấm Check-out bù vào ngày khác) -> giờ công sai
+        function isOverdueCheckout(rec) {
+            return Boolean(rec && rec.checkIn && rec.checkOut && rec.status === 'completed' && rec.checkOut >= getCheckoutDeadlineMs(rec.checkIn));
+        }
+
+        function needsCheckoutFix(rec) {
+            return isForgottenCheckout(rec) || isOverdueCheckout(rec);
+        }
+
+        // Giờ ra dạng HTML: ghi kèm ngày nếu ra khác ngày vào
+        function checkoutTimeHtml(rec, workingHtml) {
+            if (!rec.checkOut) {
+                return isForgottenCheckout(rec) ? '<span class="text-rose-600 font-sans font-bold">Quên check-out</span>' : workingHtml;
+            }
+            if (toDateKey(rec.checkIn) === toDateKey(rec.checkOut)) return formatTime(rec.checkOut);
+            const cls = isOverdueCheckout(rec) ? 'text-rose-600 font-bold' : '';
+            return `<span class="${cls}">${formatTime(rec.checkOut)} (${formatShortDate(rec.checkOut)})</span>`;
+        }
+
         // Tính giờ làm, giờ sau 18:00 và thành tiền của một ca hoàn chỉnh
         function calculateRecordStats(rec, user) {
             if (!rec || !rec.checkIn || !rec.checkOut || rec.status !== 'completed') {
@@ -1483,6 +1513,9 @@
                 if (dateEl) dateEl.textContent = formatDateVN(now);
                 if (clockEl) clockEl.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
                 updateShiftSelectorAvailability(now);
+                // Trang mở qua đêm: ca cũ hết hạn thì đổi nút về CHECK IN
+                const lblEl = document.getElementById('checkin-btn-label');
+                if (currentUser && !isCheckinProcessing && lblEl && lblEl.textContent.trim() === 'CHECK OUT' && !getActiveWorkingRecord()) renderCheckinTab();
             };
             tick();
             clockInterval = setInterval(tick, 1000);
@@ -1490,7 +1523,7 @@
 
         function getActiveWorkingRecord() {
             if (!currentUser) return null;
-            return db.records.find(r => r.userId === currentUser.id && r.status === 'working') || null;
+            return db.records.find(r => r.userId === currentUser.id && r.status === 'working' && !isForgottenCheckout(r)) || null;
         }
 
         // Khóa nút chọn Ca Sáng nếu đã quá 12:00 trưa (trừ khi nhân viên đang trong ca sáng chờ Check-out)
@@ -2018,12 +2051,14 @@
                 const late = calculateLateMinutes(r.checkIn);
                 const stats = calculateRecordStats(r, currentUser);
                 const shiftText = r.shift === 'afternoon' ? 'Ca Chiều' : 'Ca Sáng';
-                const statusBadge = r.status === 'working'
+                const statusBadge = isForgottenCheckout(r)
+                    ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">Quên check-out, báo quản lý</span>`
+                    : r.status === 'working'
                     ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">Đang làm việc</span>`
                     : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">${stats.totalHours.toFixed(2)}h • ${formatCurrency(stats.totalPay)}</span>`;
 
                 return `
-                    <div class="p-3 rounded-2xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
+                    <div class="p-3 rounded-2xl border ${needsCheckoutFix(r) ? 'border-rose-300 bg-rose-50' : 'border-slate-100 bg-slate-50/70'} flex items-center justify-between gap-3">
                         <div>
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-extrabold text-slate-900">${formatDateVN(r.checkIn)}</span>
@@ -2031,7 +2066,7 @@
                                 ${late > 0 ? `<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-bold">Muộn ${late}p</span>` : ''}
                             </div>
                             <div class="text-xs text-slate-500 mt-1 font-mono">
-                                ${formatTime(r.checkIn)} → ${r.checkOut ? formatTime(r.checkOut) : 'Đang trong ca'}
+                                ${formatTime(r.checkIn)} → ${checkoutTimeHtml(r, 'Đang trong ca')}
                                 <span class="font-sans text-slate-400 ml-2">(${r.method || 'GPS'})</span>
                             </div>
                         </div>
@@ -2058,7 +2093,7 @@
                 .filter(r => toDateKey(r.checkIn) === dateStr)
                 .sort((a, b) => b.checkIn - a.checkIn);
 
-            const workingCount = dayRecords.filter(r => r.status === 'working').length;
+            const workingCount = dayRecords.filter(r => r.status === 'working' && !isForgottenCheckout(r)).length;
             const completedCount = dayRecords.filter(r => r.status === 'completed').length;
             const lateCount = dayRecords.filter(r => calculateLateMinutes(r.checkIn) > 0).length;
 
@@ -2085,7 +2120,9 @@
                     ? `<span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">Ca Chiều</span>`
                     : `<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold">Ca Sáng</span>`;
 
-                const statusHtml = r.status === 'working'
+                const statusHtml = needsCheckoutFix(r)
+                    ? `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">${r.checkOut ? 'Sai giờ ra' : 'Quên check-out'}</span>`
+                    : r.status === 'working'
                     ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>Đang làm</span>`
                     : (late > 0
                         ? `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">Muộn ${late} phút</span>`
@@ -2103,14 +2140,14 @@
                 ` : '<span class="text-xs text-slate-400">--</span>';
 
                 return `
-                    <tr class="hover:bg-slate-50/80 transition">
+                    <tr class="${needsCheckoutFix(r) ? 'bg-rose-50' : 'hover:bg-slate-50/80'} transition">
                         <td class="py-3.5 px-5">
                             <div class="font-bold text-slate-900">${user.name}</div>
                             <div class="text-xs text-slate-400">${user.roleTitle || ''}</div>
                         </td>
                         <td class="py-3.5 px-4">${shiftBadge}</td>
                         <td class="py-3.5 px-4 font-mono font-bold text-slate-800">${formatTime(r.checkIn)}</td>
-                        <td class="py-3.5 px-4 font-mono font-bold text-slate-800">${r.checkOut ? formatTime(r.checkOut) : '<span class="text-emerald-600 font-sans text-xs">Chưa ra ca</span>'}</td>
+                        <td class="py-3.5 px-4 font-mono font-bold text-slate-800">${checkoutTimeHtml(r, '<span class="text-emerald-600 font-sans text-xs">Chưa ra ca</span>')}</td>
                         <td class="py-3.5 px-4 text-xs font-semibold text-slate-600">${r.method || 'GPS'}</td>
                         <td class="py-3.5 px-4">${statusHtml}</td>
                         <td class="py-3.5 px-4 text-right font-bold text-slate-900">${r.status === 'completed' ? stats.totalHours.toFixed(2) + 'h' : '--'}</td>
@@ -2150,7 +2187,7 @@
             document.getElementById('manual-date').value = toDateKey(rec.checkIn);
             document.getElementById('manual-shift').value = rec.shift || 'morning';
             document.getElementById('manual-checkin-time').value = formatTime(rec.checkIn);
-            document.getElementById('manual-checkout-time').value = rec.checkOut ? formatTime(rec.checkOut) : '17:30';
+            document.getElementById('manual-checkout-time').value = needsCheckoutFix(rec) ? '' : (rec.checkOut ? formatTime(rec.checkOut) : '17:30');
 
             const modal = document.getElementById('manual-record-modal');
             modal.classList.remove('hidden');
@@ -2609,20 +2646,23 @@
             if (displayRecords.length === 0) {
                 shiftsTbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400">Không có ca làm việc nào trong khoảng thời gian này.</td></tr>`;
             } else {
+                const canFix = Boolean(currentUser?.isOwner || currentUser?.permissions?.canManageUsers || currentUser?.permissions?.canManageSettings);
                 shiftsTbody.innerHTML = displayRecords.map(r => {
+                    const needFix = needsCheckoutFix(r);
                     const late = calculateLateMinutes(r.checkIn);
                     const st = calculateRecordStats(r, user);
                     const shiftLabel = r.shift === 'afternoon' ? 'Ca Chiều' : 'Ca Sáng';
                     const shiftColor = r.shift === 'afternoon' ? 'bg-indigo-50 text-indigo-700' : 'bg-amber-50 text-amber-700';
 
                     return `
-                        <tr class="hover:bg-slate-50">
+                        <tr class="${needFix ? 'bg-rose-50' : 'hover:bg-slate-50'}">
                             <td class="py-2.5 px-3">
                                 <div class="font-bold text-slate-800">${formatDateVN(r.checkIn)}</div>
                                 <span class="inline-block mt-0.5 px-2 py-0.5 rounded ${shiftColor} text-[10px] font-bold">${shiftLabel}</span>
                             </td>
                             <td class="py-2.5 px-3 font-mono font-semibold text-slate-700">
-                                ${formatTime(r.checkIn)} → ${r.checkOut ? formatTime(r.checkOut) : '<span class="text-emerald-600 font-sans">Đang làm</span>'}
+                                ${formatTime(r.checkIn)} → ${checkoutTimeHtml(r, '<span class="text-emerald-600 font-sans">Đang làm</span>')}
+                                ${needFix && canFix ? `<button type="button" onclick="openEditRecordModal('${r.id}')" class="block mt-1 px-2 py-1 rounded-lg bg-rose-600 text-white font-sans text-[11px] font-bold">Sửa giờ ra</button>` : ''}
                             </td>
                             <td class="py-2.5 px-2 text-center">
                                 ${late > 0 ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">+${late}p</span>` : '<span class="text-slate-400">0p</span>'}
@@ -2682,7 +2722,8 @@
                     'Nhân viên': user.name,
                     'Ca làm': r.shift === 'afternoon' ? 'Ca Chiều' : 'Ca Sáng',
                     'Giờ vào': formatTime(r.checkIn),
-                    'Giờ ra': r.checkOut ? formatTime(r.checkOut) : 'Đang làm',
+                    'Giờ ra': !r.checkOut ? (isForgottenCheckout(r) ? 'Quên check-out' : 'Đang làm')
+                        : formatTime(r.checkOut) + (toDateKey(r.checkIn) === toDateKey(r.checkOut) ? '' : ` (${formatShortDate(r.checkOut)})`),
                     'Đi muộn (phút)': calculateLateMinutes(r.checkIn),
                     'Tổng giờ': Number(st.totalHours.toFixed(2)),
                     'Giờ sau 18h': Number(st.eveningHours.toFixed(2)),
