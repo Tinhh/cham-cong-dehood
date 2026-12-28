@@ -1502,6 +1502,40 @@
         }
 
         // =================================================================
+        // TỰ CẬP NHẬT: có bản mới trên GitHub thì trang tự tải lại.
+        // Mỗi lần sửa trang phải đổi APP_VERSION.
+        // =================================================================
+        const APP_VERSION = '2026-12-29.2';
+        let lastVersionCheckMs = 0;
+
+        function isUserBusy() {
+            if (isCheckinProcessing) return true;
+            const el = document.activeElement;
+            if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return true;
+            return ['manual-record-modal', 'user-edit-modal', 'change-password-modal', 'confirm-modal']
+                .some(id => { const m = document.getElementById(id); return m && !m.classList.contains('hidden'); });
+        }
+
+        async function checkForNewVersion() {
+            if (document.visibilityState === 'hidden' || Date.now() - lastVersionCheckMs < 20000) return;
+            lastVersionCheckMs = Date.now();
+            try {
+                const res = await fetch(`${location.pathname}?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const m = (await res.text()).match(/const APP_VERSION = '([\w.-]+)'/);
+                if (!m || m[1] === APP_VERSION || isUserBusy()) return;
+                // Mỗi bản chỉ tự tải lại 1 lần để không bị lặp
+                if (sessionStorage.getItem('dehood_reloaded_for') === m[1]) return;
+                sessionStorage.setItem('dehood_reloaded_for', m[1]);
+                location.replace(`${location.pathname}?v=${m[1]}`);
+            } catch (e) { /* mất mạng: lần sau thử lại */ }
+        }
+        document.addEventListener('visibilitychange', checkForNewVersion);
+        window.addEventListener('focus', checkForNewVersion);
+        window.addEventListener('pageshow', checkForNewVersion);
+        setInterval(checkForNewVersion, 5 * 60 * 1000);
+
+        // =================================================================
         // 5. TAB 1: CHẤM CÔNG (CHẶN CA SÁNG SAU 12H & CHỐNG SPAM TRÙNG CA)
         // =================================================================
         function startLiveClock() {
