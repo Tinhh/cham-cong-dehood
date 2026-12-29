@@ -175,14 +175,16 @@
                         <p class="text-xs text-slate-500 mb-6">Mốc chuẩn: Sáng <strong class="text-slate-700">08:00</strong> • Chiều <strong class="text-slate-700">13:30</strong></p>
 
                         <!-- Shift Selector -->
-                        <div class="w-full grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl mb-6">
-                            <button type="button" id="btn-shift-morning" onclick="selectShift('morning')" class="py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm">
+                        <div class="w-full grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl mb-1.5">
+                            <button type="button" id="btn-shift-morning" disabled class="py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm">
                                 Ca Sáng (08:00)
                             </button>
-                            <button type="button" id="btn-shift-afternoon" onclick="selectShift('afternoon')" class="py-2 rounded-lg text-xs font-bold transition text-slate-600">
+                            <button type="button" id="btn-shift-afternoon" disabled class="py-2 rounded-lg text-xs font-bold transition text-slate-600">
                                 Ca Chiều (13:30)
                             </button>
                         </div>
+
+                        <p class="text-[11px] text-slate-400 mb-6">Ca tự chọn theo giờ: trước 12:00 là Ca Sáng, từ 12:00 là Ca Chiều</p>
 
                         <!-- Validation Method Selector -->
                         <div class="w-full mb-6">
@@ -1205,6 +1207,14 @@
         }
 
         // Loại bỏ các bản ghi trùng lặp (cùng user, cùng ngày, cùng ca) để không bao giờ tính lương 2-3 lần
+        // Ca Chiều vào trước 12:00 là bấm nhầm -> tính là Ca Sáng (nếu hôm đó chưa có Ca Sáng)
+        function fixMistakenShifts(records) {
+            const dayOf = r => `${r.userId}_${toDateKey(r.checkIn)}`;
+            const hasMorning = new Set(records.filter(r => r.shift !== 'afternoon').map(dayOf));
+            return records.map(r => (r.shift === 'afternoon' && r.checkIn && new Date(r.checkIn).getHours() < 12 && !hasMorning.has(dayOf(r)))
+                ? { ...r, shift: 'morning' } : r);
+        }
+
         function deduplicateShiftRecords(records) {
             const map = new Map();
             const sorted = [...records].sort((a, b) => {
@@ -1267,13 +1277,13 @@
                     refreshCurrentView();
                 }, err => console.error('users', err)));
                 dataUnsubs.push(firestore.collection('records').onSnapshot(snap => {
-                    db.records = snap.docs.map(mapRecord);
+                    db.records = fixMistakenShifts(snap.docs.map(mapRecord));
                     refreshCurrentView();
                 }, err => console.error('records', err)));
             } else {
                 db.users = currentUser ? [currentUser] : [];
                 dataUnsubs.push(firestore.collection('records').where('userId', '==', currentUser.id).onSnapshot(snap => {
-                    db.records = snap.docs.map(mapRecord);
+                    db.records = fixMistakenShifts(snap.docs.map(mapRecord));
                     refreshCurrentView();
                 }, err => console.error('records', err)));
             }
@@ -1505,7 +1515,7 @@
         // TỰ CẬP NHẬT: có bản mới trên GitHub thì trang tự tải lại.
         // Mỗi lần sửa trang phải đổi APP_VERSION.
         // =================================================================
-        const APP_VERSION = '2026-12-29.2';
+        const APP_VERSION = '2026-12-29.3';
         let lastVersionCheckMs = 0;
 
         function isUserBusy() {
@@ -1560,90 +1570,22 @@
             return db.records.find(r => r.userId === currentUser.id && r.status === 'working' && !isForgottenCheckout(r)) || null;
         }
 
-        // Khóa nút chọn Ca Sáng nếu đã quá 12:00 trưa (trừ khi nhân viên đang trong ca sáng chờ Check-out)
-        function updateShiftSelectorAvailability(now = new Date()) {
-            const btnM = document.getElementById('btn-shift-morning');
-            const btnA = document.getElementById('btn-shift-afternoon');
-            if (!btnM || !btnA) return;
-
-            const isPastNoon = now.getHours() >= 12;
-            const activeRec = getActiveWorkingRecord();
-            const todayKey = toDateKey(now);
-
-            const hasMorningToday = currentUser && db.records.some(r =>
-                r.userId === currentUser.id && toDateKey(r.checkIn) === todayKey && r.shift === 'morning'
-            );
-            const hasAfternoonToday = currentUser && db.records.some(r =>
-                r.userId === currentUser.id && toDateKey(r.checkIn) === todayKey && r.shift === 'afternoon'
-            );
-
-            if (activeRec) {
-                selectedShift = activeRec.shift;
-                btnM.disabled = true;
-                btnA.disabled = true;
-                btnM.className = activeRec.shift === 'morning'
-                    ? 'py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm cursor-not-allowed'
-                    : 'py-2 rounded-lg text-xs font-bold text-slate-400 opacity-50 cursor-not-allowed';
-                btnA.className = activeRec.shift === 'afternoon'
-                    ? 'py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm cursor-not-allowed'
-                    : 'py-2 rounded-lg text-xs font-bold text-slate-400 opacity-50 cursor-not-allowed';
-                return;
-            }
-
-            const morningLocked = isPastNoon || hasMorningToday;
-            const afternoonLocked = hasAfternoonToday;
-
-            btnM.disabled = morningLocked;
-            btnA.disabled = afternoonLocked;
-
-            if (morningLocked && !afternoonLocked && selectedShift === 'morning') {
-                selectedShift = 'afternoon';
-            }
-
-            if (morningLocked) {
-                btnM.title = hasMorningToday ? 'Bạn đã chấm công Ca Sáng hôm nay rồi' : 'Đã quá 12:00 trưa, hết giờ chấm công Ca Sáng';
-                btnM.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 bg-slate-200/60 line-through opacity-60 cursor-not-allowed';
-            } else {
-                btnM.title = '';
-                btnM.className = selectedShift === 'morning'
-                    ? 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm'
-                    : 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
-            }
-
-            if (afternoonLocked) {
-                btnA.title = 'Bạn đã chấm công Ca Chiều hôm nay rồi';
-                btnA.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 bg-slate-200/60 line-through opacity-60 cursor-not-allowed';
-            } else {
-                btnA.title = '';
-                btnA.className = selectedShift === 'afternoon'
-                    ? 'py-2 rounded-lg text-xs font-bold transition bg-white text-blue-600 shadow-sm'
-                    : 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
-            }
+        // Ca làm tự xác định theo giờ, nhân viên không chọn được
+        function getAutoShift(now = new Date()) {
+            return now.getHours() < 12 ? 'morning' : 'afternoon';
         }
 
-        function selectShift(shift) {
-            const now = new Date();
-            const todayKey = toDateKey(now);
+        function updateShiftSelectorAvailability(now = new Date()) {
             const activeRec = getActiveWorkingRecord();
-
-            if (!activeRec) {
-                const alreadyDoneShift = currentUser && db.records.some(r =>
-                    r.userId === currentUser.id && toDateKey(r.checkIn) === todayKey && r.shift === shift
-                );
-                if (alreadyDoneShift) {
-                    showToast(`Bạn đã chấm công ${shift === 'morning' ? 'Ca Sáng' : 'Ca Chiều'} hôm nay rồi!`, 'warning');
-                    updateShiftSelectorAvailability(now);
-                    return;
-                }
-                if (shift === 'morning' && now.getHours() >= 12) {
-                    showToast('Đã quá 12:00 trưa, không thể chọn chấm công Ca Sáng!', 'error');
-                    selectedShift = 'afternoon';
-                    updateShiftSelectorAvailability(now);
-                    return;
-                }
-            }
-            selectedShift = shift;
-            updateShiftSelectorAvailability(now);
+            selectedShift = activeRec ? activeRec.shift : getAutoShift(now);
+            [['btn-shift-morning', 'morning'], ['btn-shift-afternoon', 'afternoon']].forEach(([id, shift]) => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.disabled = true;
+                btn.className = selectedShift === shift
+                    ? 'py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm cursor-default'
+                    : 'py-2 rounded-lg text-xs font-bold text-slate-400 opacity-50 cursor-default';
+            });
         }
 
         function selectMethod(method) {
@@ -1776,12 +1718,8 @@
                     await firestore.collection('records').doc(activeRec.id).update(outData);
                     showToast(`Đã Check-out thành công lúc ${formatTime(nowMs)}!`, 'success');
                 } else {
-                    // 1. Chặn tuyệt đối Check-in Ca Sáng khi đã quá 12:00 trưa
-                    if (selectedShift === 'morning' && nowObj.getHours() >= 12) {
-                        selectShift('afternoon');
-                        showToast('Đã quá 12:00 trưa, hệ thống không cho phép Check-in Ca Sáng!', 'error');
-                        return;
-                    }
+                    // 1. Ca lấy theo giờ bấm, không theo nút trên màn hình
+                    selectedShift = getAutoShift(nowObj);
 
                     // 2. Chặn trùng ca trong cùng 1 ngày (chống bấm đúp / mở nhiều tab spam ca)
                     const duplicateToday = db.records.find(r =>
@@ -1790,12 +1728,20 @@
                         r.shift === selectedShift
                     );
                     if (duplicateToday) {
-                        showToast(`Bạn đã chấm công ${selectedShift === 'morning' ? 'Ca Sáng' : 'Ca Chiều'} hôm nay rồi, không thể chấm trùng!`, 'error');
+                        showToast(`Bạn đã chấm công ${selectedShift === 'morning' ? 'Ca Sáng' : 'Ca Chiều'} hôm nay rồi!${selectedShift === 'morning' ? ' Ca Chiều chấm được từ 12:00.' : ''}`, 'error');
                         return;
                     }
 
                     // 3. Dùng ID cố định theo userId + ngày + ca để Firestore tự chống ghi đè trùng lặp
-                    const fixedShiftId = `rec_${todayKey}_${selectedShift}_${currentUser.id}`;
+                    //    Mã này đã bị lượt khác giữ (ca từng bấm nhầm rồi đổi lại) -> dùng mã của ca kia, không ghi đè.
+                    const makeShiftId = sh => `rec_${todayKey}_${sh}_${currentUser.id}`;
+                    const otherShift = selectedShift === 'morning' ? 'afternoon' : 'morning';
+                    const fixedShiftId = [makeShiftId(selectedShift), makeShiftId(otherShift)]
+                        .find(id => !db.records.some(r => r.id === id));
+                    if (!fixedShiftId) {
+                        showToast('Hôm nay đã đủ 2 lượt chấm công. Báo quản lý kiểm tra giúp!', 'error');
+                        return;
+                    }
                     const methodLabel = lastMatchedLocationName ? `GPS • ${lastMatchedLocationName}` : selectedMethod;
                     const inData = {
                         id: fixedShiftId,
@@ -2202,6 +2148,7 @@
             document.getElementById('manual-shift').value = 'morning';
             document.getElementById('manual-checkin-time').value = '08:00';
             document.getElementById('manual-checkout-time').value = '12:00';
+            document.getElementById('manual-checkout-time').required = true;
 
             const modal = document.getElementById('manual-record-modal');
             modal.classList.remove('hidden');
@@ -2221,7 +2168,9 @@
             document.getElementById('manual-date').value = toDateKey(rec.checkIn);
             document.getElementById('manual-shift').value = rec.shift || 'morning';
             document.getElementById('manual-checkin-time').value = formatTime(rec.checkIn);
-            document.getElementById('manual-checkout-time').value = needsCheckoutFix(rec) ? '' : (rec.checkOut ? formatTime(rec.checkOut) : '17:30');
+            document.getElementById('manual-checkout-time').value = (rec.checkOut && !needsCheckoutFix(rec)) ? formatTime(rec.checkOut) : '';
+            // Ca đang làm: để trống giờ ra thì chỉ sửa ca / giờ vào, nhân viên vẫn ra ca bình thường
+            document.getElementById('manual-checkout-time').required = !(rec.status === 'working' && !isForgottenCheckout(rec));
 
             const modal = document.getElementById('manual-record-modal');
             modal.classList.remove('hidden');
@@ -2244,16 +2193,17 @@
             const outTime = document.getElementById('manual-checkout-time').value;
 
             const user = db.users.find(u => u.id === userId);
-            if (!user || !dateStr || !inTime || !outTime) return;
+            const keepWorking = Boolean(editId && !outTime && !document.getElementById('manual-checkout-time').required);
+            if (!user || !dateStr || !inTime || (!outTime && !keepWorking)) return;
 
             const [y, m, d] = dateStr.split('-').map(Number);
             const [inH, inM] = inTime.split(':').map(Number);
-            const [outH, outM] = outTime.split(':').map(Number);
+            const [outH, outM] = (outTime || '0:0').split(':').map(Number);
 
             const checkInMs = new Date(y, m - 1, d, inH, inM, 0).getTime();
             const checkOutMs = new Date(y, m - 1, d, outH, outM, 0).getTime();
 
-            if (checkOutMs <= checkInMs) {
+            if (!keepWorking && checkOutMs <= checkInMs) {
                 showToast('Giờ Check-out phải lớn hơn giờ Check-in!', 'error');
                 return;
             }
@@ -2265,12 +2215,20 @@
                         userName: user.name,
                         shift,
                         checkIn: checkInMs,
-                        checkOut: checkOutMs,
-                        status: 'completed'
+                        ...(keepWorking ? {} : { checkOut: checkOutMs, status: 'completed' })
                     });
                     showToast('Đã cập nhật giờ chấm công!', 'success');
                 } else {
-                    const docId = `rec_${dateStr}_${shift}_${userId}`;
+                    let docId = `rec_${dateStr}_${shift}_${userId}`;
+                    const holder = db.records.find(r => r.id === docId);
+                    if (holder && (holder.shift || 'morning') !== shift) {
+                        // Mã đang thuộc lượt ca kia (từng bấm nhầm ca) -> không ghi đè
+                        docId = `rec_${dateStr}_${shift === 'morning' ? 'afternoon' : 'morning'}_${userId}`;
+                        if (db.records.some(r => r.id === docId)) {
+                            showToast('Ngày này đã đủ 2 lượt, hãy sửa lượt có sẵn!', 'error');
+                            return;
+                        }
+                    }
                     await firestore.collection('records').doc(docId).set({
                         id: docId,
                         userId,
